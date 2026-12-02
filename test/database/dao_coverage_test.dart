@@ -1161,4 +1161,40 @@ void main() {
     expect(record?.quality, current);
     expect(await database.ipQualities.count.getSingle(), 1);
   });
+
+  test(
+    'proxy purities DAO keeps fresh records and drops expired ones',
+    () async {
+      const maxAge = Duration(days: 3);
+      final now = DateTime.now();
+      final stale = ProxyPurity(
+        proxyName: 'Stale-1',
+        exitIp: '203.0.113.10',
+        score: 40,
+        checkedAt: now.subtract(const Duration(days: 4)),
+      );
+      final fresh = ProxyPurity(
+        proxyName: 'Fresh-1',
+        exitIp: '203.0.113.11',
+        googleReachable: true,
+        googleRegion: 'US',
+        score: 94,
+        checkedAt: now,
+      );
+
+      await database.proxyPurities.put(
+        ProxyPuritiesCompanion.insert(
+          proxyName: stale.proxyName,
+          purity: stale,
+          checkedAt: stale.checkedAt,
+        ),
+      );
+      expect(await database.proxyPuritiesDao.allFresh(maxAge), isEmpty);
+
+      await database.proxyPuritiesDao.put(fresh, maxAge);
+      final records = await database.proxyPuritiesDao.allFresh(maxAge);
+      expect(records, [fresh]);
+      expect(await database.proxyPurities.count.getSingle(), 1);
+    },
+  );
 }

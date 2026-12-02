@@ -39,6 +39,10 @@ final List<String> platformDefaultBypassDomain = system.isWindows
     ? const [...defaultBypassDomain, windowsLocalBypass]
     : defaultBypassDomain;
 
+final PatchClashConfig platformDefaultClashConfig = system.isDesktop
+    ? const PatchClashConfig(tun: Tun(enable: true))
+    : defaultClashConfig;
+
 /// `%mixed-port%` is replaced with the mixed port when the script is served.
 const defaultPacScript = '''function FindProxyForURL(url, host) {
   if (isPlainHostName(host)) {
@@ -293,8 +297,10 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(EditorFontSize.standard) EditorFontSize editorFontSize,
     @Default([]) List<String> serviceOrder,
     @Default([]) List<String> disabledServices,
+    @Default({}) Map<String, List<String>> dashboardProxyGroups,
     @Default({}) Map<String, Map<String, double>> tableColumnWidths,
     @Default({}) Map<String, String> recordGroupings,
+    @Default(true) bool aiDualTrackEnabled,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>
@@ -372,7 +378,7 @@ abstract class VpnProps with _$VpnProps {
     @Default(true) bool systemProxy,
     @Default(false) bool ipv6,
     @Default(true) bool allowBypass,
-    @Default(false) bool dnsHijacking,
+    @Default(true) bool dnsHijacking,
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 
@@ -436,11 +442,29 @@ ProxyCardType proxyCardTypeSafeFromJson(Object? cardType) {
   };
 }
 
+ProxiesSortType proxiesSortTypeSafeFromJson(Object? sortType) {
+  return switch (sortType) {
+    'none' => ProxiesSortType.none,
+    'antigravityDelay' ||
+    'googleRecommended' => ProxiesSortType.antigravityDelay,
+    'geminiDelay' => ProxiesSortType.geminiDelay,
+    'codexDelay' => ProxiesSortType.codexDelay,
+    'delay' => ProxiesSortType.delay,
+    'downloadSpeed' => ProxiesSortType.downloadSpeed,
+    'uploadSpeed' => ProxiesSortType.uploadSpeed,
+    'name' => ProxiesSortType.name,
+    'purity' => ProxiesSortType.purity,
+    _ => ProxiesSortType.none,
+  };
+}
+
 @freezed
 abstract class ProxiesStyleProps with _$ProxiesStyleProps {
   const factory ProxiesStyleProps({
     @Default(ProxiesType.list) ProxiesType type,
-    @Default(ProxiesSortType.none) ProxiesSortType sortType,
+    @Default(ProxiesSortType.none)
+    @JsonKey(fromJson: proxiesSortTypeSafeFromJson)
+    ProxiesSortType sortType,
     @Default(ProxiesLayout.standard) ProxiesLayout layout,
     @Default(ProxiesIconStyle.filled)
     @JsonKey(fromJson: proxiesIconStyleSafeFromJson)
@@ -558,6 +582,7 @@ abstract class Config with _$Config {
           dashboardWidgets: platformDefaultDashboardWidgets,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
+        patchClashConfig: platformDefaultClashConfig,
       );
     }
     return Config.fromJson(json);

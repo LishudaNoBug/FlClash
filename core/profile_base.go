@@ -19,7 +19,7 @@ import (
 
 // What makes a profile large stays in the Core; the overlay the host sends
 // back replaces every other section.
-var profileBaseSections = []string{"proxies", "proxy-groups", "sub-rules"}
+var profileBaseSections = []string{"proxies", "sub-rules"}
 
 func handleGetProfileBase(params PathParams) (*ProfileBase, error) {
 	defer scheduleLoadMemoryRelease()
@@ -146,6 +146,16 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 			setMappingValue(root, key, value)
 		}
 	}
+	proxyGroups, err := prependProxyGroups(
+		mappingValue(root, "proxy-groups"),
+		mappingValue(profile, "proxy-groups"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if proxyGroups != nil {
+		setMappingValue(root, "proxy-groups", proxyGroups)
+	}
 	rules, err := appendRules(mappingValue(root, "rules"), mappingValue(profile, "rules"))
 	if err != nil {
 		return nil, err
@@ -216,6 +226,208 @@ func setMappingValue(mapping *yaml.Node, key string, value *yaml.Node) {
 		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
 		value,
 	)
+}
+
+// The overlay's proxy-groups are prepended ahead of the profile's own groups,
+// deduplicated by name while keeping original groups intact. For injected
+// groups that only carry placeholder fallbacks, the profile's primary
+// select/url-test group is prepended before DIRECT so cold-start traffic
+// seamlessly follows the user's main group.
+func prependProxyGroups(added, profile *yaml.Node) (*yaml.Node, error) {
+	added, profile = resolveAlias(added), resolveAlias(profile)
+	hasAdded := added != nil && !isNull(added) &&
+		!(added.Kind == yaml.SequenceNode && len(added.Content) == 0)
+	hasProfile := profile != nil && !isNull(profile)
+
+	if !hasAdded {
+		if !hasProfile {
+			return nil, nil
+		}
+		return profile, nil
+	}
+	if added.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("line %d: proxy-groups must be a list", added.Line)
+	}
+	if hasProfile && profile.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("line %d: proxy-groups must be a list", profile.Line)
+	}
+
+	addedNames := map[string]struct{}{}
+	for _, item := range added.Content {
+		if name := proxyGroupName(item); name != "" {
+			addedNames[name] = struct{}{}
+		}
+	}
+
+	existingNames := map[string]struct{}{}
+	var profileItems []*yaml.Node
+	var primaryGroup string
+	if hasProfile {
+		profileItems = profile.Content
+		for _, item := range profileItems {
+			if name := proxyGroupName(item); name != "" {
+				existingNames[name] = struct{}{}
+			}
+		}
+		primaryGroup = extractPrimaryProxyGroup(profileItems, addedNames)
+	}
+
+	seenAdded := map[string]struct{}{}
+	content := make([]*yaml.Node, 0, len(added.Content)+len(profileItems))
+	for _, item := range added.Content {
+		resolved := resolveAlias(item)
+		name := proxyGroupName(resolved)
+		if name != "" {
+			if _, exists := existingNames[name]; exists {
+				continue
+			}
+			if _, dup := seenAdded[name]; dup {
+				continue
+			}
+			seenAdded[name] = struct{}{}
+		}
+		content = append(content, withPrimaryFallbackProxy(resolved, primaryGroup))
+	}
+	content = append(content, profileItems...)
+	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: content}, nil
+}
+
+func proxyGroupName(node *yaml.Node) string {
+	node = resolveAlias(node)
+	if node == nil || node.Kind != yaml.MappingNode {
+		return ""
+	}
+	return mappingStringValue(node, "name")
+}
+
+func mappingStringValue(mapping *yaml.Node, key string) string {
+	val := resolveAlias(mappingValue(mapping, key))
+	if val == nil || val.Kind != yaml.ScalarNode {
+		return ""
+	}
+	return strings.TrimSpace(val.Value)
+}
+
+func mappingBoolValue(mapping *yaml.Node, key string) bool {
+	return strings.EqualFold(mappingStringValue(mapping, key), "true")
+}
+
+func extractPrimaryProxyGroup(groups []*yaml.Node, skipNames map[string]struct{}) string {
+	var firstVisibleSelect string
+	var firstVisibleURLTest string
+	var firstAnySelectOrURLTest string
+	var firstVisibleOther string
+
+	for _, item := range groups {
+		mapping := resolveAlias(item)
+		if mapping == nil || mapping.Kind != yaml.MappingNode {
+			continue
+		}
+		name := mappingStringValue(mapping, "name")
+		if name == "" || strings.EqualFold(name, globalProxyName) {
+			continue
+		}
+		if _, skip := skipNames[name]; skip {
+			continue
+		}
+		kind := strings.ToLower(mappingStringValue(mapping, "type"))
+		hidden := mappingBoolValue(mapping, "hidden")
+
+		switch kind {
+		case "select":
+			if !hidden && firstVisibleSelect == "" {
+				firstVisibleSelect = name
+			}
+			if firstAnySelectOrURLTest == "" {
+				firstAnySelectOrURLTest = name
+			}
+		case "url-test":
+			if !hidden && firstVisibleURLTest == "" {
+				firstVisibleURLTest = name
+			}
+			if firstAnySelectOrURLTest == "" {
+				firstAnySelectOrURLTest = name
+			}
+		case "fallback", "load-balance":
+			if !hidden && firstVisibleOther == "" {
+				firstVisibleOther = name
+			}
+		}
+	}
+
+	switch {
+	case firstVisibleSelect != "":
+		return firstVisibleSelect
+	case firstVisibleURLTest != "":
+		return firstVisibleURLTest
+	case firstAnySelectOrURLTest != "":
+		return firstAnySelectOrURLTest
+	default:
+		return firstVisibleOther
+	}
+}
+
+func withPrimaryFallbackProxy(node *yaml.Node, primaryGroup string) *yaml.Node {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return node
+	}
+	groupName := mappingStringValue(node, "name")
+	includeAll := mappingBoolValue(node, "include-all")
+	proxiesNode := resolveAlias(mappingValue(node, "proxies"))
+
+	var existing []string
+	if proxiesNode != nil && proxiesNode.Kind == yaml.SequenceNode {
+		for _, item := range proxiesNode.Content {
+			item = resolveAlias(item)
+			if item != nil && item.Kind == yaml.ScalarNode {
+				if val := strings.TrimSpace(item.Value); val != "" {
+					existing = append(existing, val)
+				}
+			}
+		}
+	}
+
+	hasNonPlaceholder := false
+	placeholder := "DIRECT"
+	for _, entry := range existing {
+		if strings.EqualFold(entry, "REJECT") {
+			placeholder = "REJECT"
+			continue
+		}
+		if !strings.EqualFold(entry, "DIRECT") {
+			hasNonPlaceholder = true
+			break
+		}
+	}
+	if hasNonPlaceholder {
+		return node
+	}
+	if !includeAll && len(existing) > 0 && primaryGroup == "" {
+		return node
+	}
+
+	next := make([]*yaml.Node, 0, 2)
+	if primaryGroup != "" && primaryGroup != groupName {
+		next = append(next, &yaml.Node{
+			Kind:  yaml.ScalarNode,
+			Tag:   "!!str",
+			Value: primaryGroup,
+		})
+	}
+	next = append(next, &yaml.Node{
+		Kind:  yaml.ScalarNode,
+		Tag:   "!!str",
+		Value: placeholder,
+	})
+
+	cloned := *node
+	cloned.Content = append([]*yaml.Node(nil), node.Content...)
+	setMappingValue(&cloned, "proxies", &yaml.Node{
+		Kind:    yaml.SequenceNode,
+		Tag:     "!!seq",
+		Content: next,
+	})
+	return &cloned
 }
 
 // The overlay's rules are the ones the host adds in front of the profile's.

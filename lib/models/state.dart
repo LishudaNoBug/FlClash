@@ -6,6 +6,7 @@ import 'app.dart';
 import 'clash_config.dart';
 import 'common.dart';
 import 'core.dart';
+import 'ip_quality.dart';
 import 'profile.dart';
 
 part 'generated/state.freezed.dart';
@@ -189,6 +190,8 @@ abstract class ComputeGroupsState with _$ComputeGroupsState {
     required ProxiesData proxiesData,
     required ProxiesSortType sortType,
     required DelayMap delayMap,
+    @Default({}) Map<String, int> purityScoreMap,
+    @Default({}) Map<String, ProxyPurity> purityMap,
     required Map<String, String> selectedMap,
     required String defaultTestUrl,
   }) = _ComputeGroupsState;
@@ -219,6 +222,7 @@ abstract class MakeRealProfileState with _$MakeRealProfileState {
     String? defaultExitTarget,
     @Default(false) bool safeMode,
     @Default([]) List<MitmModuleSource> mitmModules,
+    @Default(false) bool aiDualTrackEnabled,
   }) = _MakeRealProfileState;
 }
 
@@ -265,5 +269,6 @@ abstract class SetupState with _$SetupState {
     @Default({}) Map<int, String> proxyDialers,
     @Default({}) Map<String, String> exitTargets,
     @Default([]) List<MitmModuleSource> mitmModules,
+    @Default(false) bool aiDualTrackEnabled,
   }) = _SetupState;
 }

@@ -79,13 +79,21 @@ func handleTestDelay(params *TestDelayParams) *Delay {
 	}
 	result := &Delay{Name: params.ProxyName, Url: url, Value: delayFailed}
 
-	proxy := lookupProxy(params.ProxyName)
+	proxy := lookupProxyIn(params.PreviewProfileID, params.ProxyName)
 	if proxy == nil {
-		reportMissingDelayTestProxy(params.ProxyName)
+		if params.PreviewProfileID <= 0 {
+			reportMissingDelayTestProxy(params.ProxyName)
+		}
 		return result
 	}
 
-	timeout, configured := configuredTestTimeout(proxy.Name(), url)
+	var (
+		timeout    time.Duration
+		configured bool
+	)
+	if params.PreviewProfileID <= 0 {
+		timeout, configured = configuredTestTimeout(proxy.Name(), url)
+	}
 	if !configured {
 		timeout = timeoutFromMillis(params.Timeout, defaultDelayTestTimeout)
 	}

@@ -554,7 +554,7 @@ void main() {
 
     open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 35));
 
     final opening = platter()!;
     final popup = tester.getRect(find.byKey(const Key('popup')));
@@ -568,7 +568,7 @@ void main() {
 
     Navigator.of(tester.element(find.byKey(const Key('popup')))).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 20));
 
     final closing = shrinkingContent(tester);
     expect(closing.width, lessThan(popup.width));
@@ -609,7 +609,7 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byKey(const Key('popup')))).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 440));
+    await tester.pump(const Duration(milliseconds: 147));
 
     final box = tester.renderObject<RenderBox>(morph);
     final textStart = box.globalToLocal(anchor.centerLeft);
@@ -637,7 +637,7 @@ void main() {
 
     open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 20));
 
     final opening = platter();
     final popup = tester.getRect(find.byKey(const Key('popup'))).center;
@@ -649,7 +649,7 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byKey(const Key('popup')))).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 30));
 
     final closing = shrinkingContent(tester).center;
     final back = (popup.dx - closing.dx) / (popup.dx - anchor.dx);
@@ -760,7 +760,7 @@ void main() {
 
     open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 35));
     expect(inPlatter(), isTrue);
 
     await tester.tap(find.text('parent'), warnIfMissed: false);
@@ -1204,7 +1204,7 @@ void main() {
 
     await tester.tap(find.text('two'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 65));
     expect(find.byType(PopupMenu), findsOneWidget);
     expect(picked, isEmpty);
 
@@ -1218,11 +1218,11 @@ void main() {
     final picked = await pumpButtonMenu(tester);
     await tester.tap(find.text('menu'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
 
     await tester.tap(find.text('two'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 130));
     expect(find.byType(PopupMenu), findsOneWidget);
     expect(picked, isEmpty);
 
@@ -1235,7 +1235,7 @@ void main() {
     await pumpButtonMenu(tester);
     await tester.tap(find.text('menu'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 40));
 
     final menu = tester.element(find.byType(PopupMenu));
     tester.view.physicalSize = Size.zero;
@@ -1621,7 +1621,7 @@ void main() {
       tester.getCenter(find.text('menu')),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 20));
     final press = find.descendant(
       of: find.byType(PopupMenu),
       matching: find.byType(ElasticPress),
@@ -1630,7 +1630,7 @@ void main() {
 
     await gesture.moveTo(Offset(resting.left - 80, resting.center.dy));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 30));
     expect(painted(tester, press), resting);
 
     await tester.pumpAndSettle();
@@ -1853,7 +1853,7 @@ void main() {
     expect(tester.getSize(active).width, parentWidth);
     expect(shadowOf(tester, active), 0);
 
-    await tester.pump(const Duration(milliseconds: 40));
+    await tester.pump(const Duration(milliseconds: 16));
     final midWidth = tester.getSize(active).width;
     expect(midWidth, greaterThan(parentWidth));
     expect(midWidth, lessThan(parentWidth * 1.12));
@@ -1880,7 +1880,7 @@ void main() {
 
     await tester.tap(find.text('parent'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 50));
 
     final active = surfaces.last;
     final midWidth = tester.getSize(active).width;
@@ -1992,7 +1992,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('parent'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 26));
     final caught = cardOf(tester, surfaces.last).grow;
     expect(caught, inExclusiveRange(0, 1));
 
@@ -2024,7 +2024,7 @@ void main() {
 
     await tester.tap(find.text('parent').last);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 20));
     await tester.tap(find.text('parent').last);
     await tester.pumpAndSettle();
 
@@ -2243,7 +2243,7 @@ void main() {
 
     open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 35));
     expect(bare(), isTrue);
 
     await tester.pumpAndSettle();

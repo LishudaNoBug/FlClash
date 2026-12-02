@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
@@ -19,6 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
+import 'intranet_ip.dart';
+import 'outbound_purity.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
@@ -31,39 +34,13 @@ const _decorationGrowth = 0.12;
 
 const _decorationTurn = 2 * math.pi / 12;
 
-/// The address the proxied traffic leaves by, next to the start button.
-class CurrentOutboundCard extends ConsumerStatefulWidget {
+/// The core status card next to the start button; on mobile where there is no
+/// desktop group bar, it also shows the current outbound IP.
+class CurrentOutboundCard extends ConsumerWidget {
   const CurrentOutboundCard({super.key});
 
   @override
-  ConsumerState<CurrentOutboundCard> createState() =>
-      _CurrentOutboundCardState();
-}
-
-class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
-  late final OutboundIpProbe _probe;
-
-  @override
-  void initState() {
-    super.initState();
-    _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
-  }
-
-  @override
-  void dispose() {
-    _probe.unwatch(routedOutbound);
-    super.dispose();
-  }
-
-  void _refresh(String? ip) {
-    _probe.refresh(const [routedOutbound]);
-    if (ip != null && ref.read(ipQualityProvider(ip)).hasError) {
-      ref.invalidate(ipQualityProvider(ip));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final density = DashboardDensityScope.of(context);
     final hasProfile = ref.watch(
       profilesProvider.select((state) => state.isNotEmpty),
@@ -72,19 +49,6 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
     final suspended = isStart && ref.watch(suspendProvider);
     final rootAccess =
         rsFeature && (ref.watch(rootAccessProvider).value ?? false);
-    final entry = ref.watch(
-      outboundIpProbeProvider.select((state) => state.entryOf(routedOutbound)),
-    );
-    final ipInfo = entry.value;
-    final phase = entry.phase;
-    final failed = phase == ProbePhase.failed && ipInfo == null;
-    final qualityState = ipInfo == null
-        ? null
-        : ref.watch(ipQualityProvider(ipInfo.ip));
-    final quality = qualityState?.value;
-    final qualityLoading =
-        qualityState != null && quality == null && qualityState.isLoading;
-    final loading = ipInfo == null ? !failed : qualityLoading;
     final metrics = _OutboundMetrics.of(density);
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
@@ -158,44 +122,21 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
               spacing: metrics.gap,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DashboardCardHeader(
-                        glyph: AppGlyphs.status,
-                        title: appLocalizations.status,
-                        leading: [
-                          DashboardChip(
-                            label: chipLabel,
-                            tone: chipTone,
-                            dot: isStart,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: metrics.ipTop),
-                      _ExitRow(
-                        info: ipInfo,
-                        failed: failed,
-                        loading: loading,
-                        checking: phase == ProbePhase.probing || qualityLoading,
-                        onRefresh: () => _refresh(ipInfo?.ip),
-                        quality: quality,
-                        active: isStart,
-                        metrics: metrics,
-                        large: !density.isDesktop,
-                      ),
-                      if (density.isDesktop)
-                        const Spacer()
-                      else
-                        const SizedBox(height: 16),
-                      _Cells(
-                        quality: quality,
-                        loading: loading,
-                        active: isStart && !suspended,
-                        gap: metrics.cellGap,
-                      ),
-                    ],
-                  ),
+                  child: density.isDesktop
+                      ? _DesktopStatusColumn(
+                          chipLabel: chipLabel,
+                          chipTone: chipTone,
+                          isStart: isStart,
+                          suspended: suspended,
+                          compact: density.isCompact,
+                        )
+                      : _MobileOutboundColumn(
+                          chipLabel: chipLabel,
+                          chipTone: chipTone,
+                          isStart: isStart,
+                          suspended: suspended,
+                          metrics: metrics,
+                        ),
                 ),
                 SizedBox(
                   width: metrics.buttonSlot,
@@ -213,6 +154,366 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DesktopStatusColumn extends ConsumerStatefulWidget {
+  const _DesktopStatusColumn({
+    required this.chipLabel,
+    required this.chipTone,
+    required this.isStart,
+    required this.suspended,
+    required this.compact,
+  });
+
+  final String chipLabel;
+  final DashboardChipTone chipTone;
+  final bool isStart;
+  final bool suspended;
+  final bool compact;
+
+  @override
+  ConsumerState<_DesktopStatusColumn> createState() =>
+      _DesktopStatusColumnState();
+}
+
+class _DesktopStatusColumnState extends ConsumerState<_DesktopStatusColumn> {
+  late final OutboundIpProbe _probe;
+
+  @override
+  void initState() {
+    super.initState();
+    _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
+  }
+
+  @override
+  void dispose() {
+    _probe.unwatch(routedOutbound);
+    super.dispose();
+  }
+
+  void _refreshOutbound(String? ip) {
+    _probe.refresh(const [routedOutbound]);
+    if (ip != null) {
+      ref.invalidate(ipQualityProvider(ip));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final scale = DashboardDensityScope.scaleOf(context);
+    final compact = widget.compact;
+    final active = widget.isStart && !widget.suspended;
+    final runtimeStyle = DashboardText.figure(
+      context,
+      compact ? AppTextStyle.title2 : AppTextStyle.title1,
+      color: active ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+    );
+    final runTimeText = active ? getTimeText(ref.watch(runTimeProvider)) : '—';
+    final statusDesc = widget.isStart
+        ? appLocalizations.coreRunningDesc
+        : appLocalizations.coreStoppedDesc;
+
+    final entry = ref.watch(
+      outboundIpProbeProvider.select((s) => s.entryOf(routedOutbound)),
+    );
+    final ipInfo = entry.value;
+    final phase = entry.phase;
+    final failed = phase == ProbePhase.failed && ipInfo == null;
+    final qualityState = ipInfo == null
+        ? null
+        : ref.watch(ipQualityProvider(ipInfo.ip));
+    final profileId = ref.watch(currentProfileIdProvider);
+    final matchedPurity = ipInfo == null
+        ? null
+        : ref.watch(
+            scopedPurityMapProvider(
+              profileId,
+            ).select((m) => latestPurityForIp(m.values, ipInfo.ip)),
+          );
+    final IpQuality? quality = qualityState?.value ?? matchedPurity?.ipQuality;
+    final checking =
+        phase == ProbePhase.probing ||
+        (qualityState != null && qualityState.isLoading);
+    final loading = ipInfo == null
+        ? !failed
+        : (quality == null && (qualityState?.isLoading ?? false));
+    final hideIp = ref.watch(appSettingProvider.select((s) => s.hideIp));
+    final ipTextRole = compact ? AppTextStyle.headline : AppTextStyle.title3;
+    final ipStyle = DashboardText.figure(
+      context,
+      ipTextRole,
+    ).copyWith(letterSpacing: 0);
+    final labelStyle = DashboardText.label(context);
+    final countryCode = resolveOutboundIpCountryCode(
+      ipInfo?.countryCode,
+      quality?.countryCode,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DashboardCardHeader(
+          glyph: AppGlyphs.status,
+          title: appLocalizations.status,
+          leading: [
+            DashboardChip(
+              label: widget.chipLabel,
+              tone: widget.chipTone,
+              dot: widget.isStart,
+            ),
+          ],
+          trailing: [
+            Transform.translate(
+              offset: const Offset(8, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (checking)
+                    const SizedBox.square(
+                      dimension: DashboardIconButton.size,
+                      child: Center(child: ActivityIndicator(size: 16)),
+                    )
+                  else
+                    DashboardIconButton(
+                      glyph: AppGlyphs.refresh,
+                      tooltip: appLocalizations.ipQualityRetry,
+                      onPressed: () => _refreshOutbound(ipInfo?.ip),
+                    ),
+                  DashboardIconButton(
+                    glyph: AppGlyphs.chevronForward,
+                    tooltip: appLocalizations.details(
+                      appLocalizations.outboundIp,
+                    ),
+                    onPressed: ipInfo == null
+                        ? null
+                        : () => unawaited(
+                            showIpQualitySheet(context, ip: ipInfo.ip),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: compact ? 6 : 8),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: compact ? 12 : 20,
+            children: [
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appLocalizations.runTime,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                    const SizedBox(height: 2),
+                    ExcludeSemantics(
+                      excluding: system.isWindows,
+                      child: DashboardFitText(runTimeText, style: runtimeStyle),
+                    ),
+                    const Spacer(),
+                    Text(
+                      statusDesc,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appLocalizations.outboundIp,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: ipTextRole.leading * scale,
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          buildOutboundIpCountryBadge(context, countryCode),
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: ipInfo != null
+                                  ? Tooltip(
+                                      message:
+                                          '${appLocalizations.outboundIp} · ${appLocalizations.copy}',
+                                      child: FocusRing(
+                                        shape: AppShape.xs,
+                                        standsOff: true,
+                                        child: PressRegion(
+                                          shape: AppShape.xs,
+                                          overlay: PressRegion.hoverOverlay,
+                                          onTap: () => unawaited(
+                                            copyToClipboard(context, ipInfo.ip),
+                                          ),
+                                          child: DashboardFitText(
+                                            hideIp ? _ipMask : ipInfo.ip,
+                                            style: ipStyle,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : failed
+                                  ? Text(
+                                      appLocalizations.serviceFailed,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ipStyle.copyWith(
+                                        color: colorScheme.error,
+                                      ),
+                                    )
+                                  : SkeletonText(width: 96, style: ipStyle),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    if (loading)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: SkeletonText(width: 84, style: labelStyle),
+                      )
+                    else
+                      Text(
+                        failed
+                            ? appLocalizations.tapIconToRetry
+                            : (formatOutboundIpOrganization(quality) ?? '—'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: labelStyle,
+                      ),
+                    const Spacer(),
+                    buildOutboundIpChips(
+                      context,
+                      quality,
+                      matchedPurity,
+                      loading,
+                      failed,
+                      scale,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MobileOutboundColumn extends ConsumerStatefulWidget {
+  const _MobileOutboundColumn({
+    required this.chipLabel,
+    required this.chipTone,
+    required this.isStart,
+    required this.suspended,
+    required this.metrics,
+  });
+
+  final String chipLabel;
+  final DashboardChipTone chipTone;
+  final bool isStart;
+  final bool suspended;
+  final _OutboundMetrics metrics;
+
+  @override
+  ConsumerState<_MobileOutboundColumn> createState() =>
+      _MobileOutboundColumnState();
+}
+
+class _MobileOutboundColumnState extends ConsumerState<_MobileOutboundColumn> {
+  late final OutboundIpProbe _probe;
+
+  @override
+  void initState() {
+    super.initState();
+    _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
+  }
+
+  @override
+  void dispose() {
+    _probe.unwatch(routedOutbound);
+    super.dispose();
+  }
+
+  void _refresh(String? ip) {
+    _probe.refresh(const [routedOutbound]);
+    if (ip != null && ref.read(ipQualityProvider(ip)).hasError) {
+      ref.invalidate(ipQualityProvider(ip));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final entry = ref.watch(
+      outboundIpProbeProvider.select((state) => state.entryOf(routedOutbound)),
+    );
+    final ipInfo = entry.value;
+    final phase = entry.phase;
+    final failed = phase == ProbePhase.failed && ipInfo == null;
+    final qualityState = ipInfo == null
+        ? null
+        : ref.watch(ipQualityProvider(ipInfo.ip));
+    final quality = qualityState?.value;
+    final qualityLoading =
+        qualityState != null && quality == null && qualityState.isLoading;
+    final loading = ipInfo == null ? !failed : qualityLoading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DashboardCardHeader(
+          glyph: AppGlyphs.status,
+          title: appLocalizations.status,
+          leading: [
+            DashboardChip(
+              label: widget.chipLabel,
+              tone: widget.chipTone,
+              dot: widget.isStart,
+            ),
+          ],
+        ),
+        SizedBox(height: widget.metrics.ipTop),
+        _ExitRow(
+          info: ipInfo,
+          failed: failed,
+          loading: loading,
+          checking: phase == ProbePhase.probing || qualityLoading,
+          onRefresh: () => _refresh(ipInfo?.ip),
+          quality: quality,
+          active: widget.isStart,
+          metrics: widget.metrics,
+          large: true,
+        ),
+        const SizedBox(height: 16),
+        _Cells(
+          quality: quality,
+          loading: loading,
+          active: widget.isStart && !widget.suspended,
+          gap: widget.metrics.cellGap,
+        ),
+      ],
     );
   }
 }

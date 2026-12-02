@@ -8,10 +8,8 @@ import 'package:test/test.dart';
 
 import '../../tool/package.dart' as package;
 import '../../tool/src/package/context.dart';
-import '../../tool/src/package/linux.dart';
 import '../../tool/src/package/manifest.dart';
 import '../../tool/src/package/steps.dart';
-import '../../tool/src/package/tools.dart';
 import '../../tool/src/package/version.dart';
 import '../../tool/src/package/windows.dart';
 
@@ -108,11 +106,9 @@ hooks:
     expect(package.packagesNotBuildingAssets('name: x\n'), isEmpty);
   });
 
-  test('packages every format of a platform by default', () {
+  test('packages Windows and Android formats by default', () {
     expect(package.defaultTargets, {
       ReleaseOs.android: ['apk'],
-      ReleaseOs.linux: ['deb', 'appimage', 'rpm'],
-      ReleaseOs.macos: ['dmg'],
       ReleaseOs.windows: ['exe', 'zip'],
     });
   });
@@ -144,26 +140,13 @@ hooks:
     );
   });
 
-  test('downloads the appimagetool build matching the host', () {
-    expect(appImageToolArch(ReleaseArch.arm64), 'aarch64');
-    expect(appImageToolArch(ReleaseArch.amd64), 'x86_64');
-  });
-
-  test('passes appimagetool the architecture under its own name', () {
-    expect(
-      appImageArch(_context(ReleaseOs.linux, arch: ReleaseArch.arm64)),
-      'arm_aarch64',
-    );
-    expect(appImageArch(_context(ReleaseOs.linux)), 'x86_64');
-  });
-
   test('the line follows the core build_config.yaml builds', () {
     expect(releaseLineOf('concord_dir: concord\n'), ReleaseLine.rs);
     expect(releaseLineOf('core_dir: core\n'), ReleaseLine.dev);
     expect(() => releaseLineOf('x: 1\n'), throwsA(isA<PackageError>()));
   });
 
-  test('plans every target under its release name', () {
+  test('plans Windows and Android targets under release names', () {
     String names(ReleaseOs os, List<String> targets, {ReleaseArch? arch}) {
       final context = _context(os, arch: arch ?? ReleaseArch.amd64);
       return [
@@ -190,23 +173,16 @@ hooks:
       'FlClash-0.9.4-pre.2-windows-arm64-portable.zip',
     );
     expect(
-      names(ReleaseOs.linux, ['deb', 'rpm', 'appimage']),
-      'FlClash-0.9.4-pre.2-linux-amd64.deb '
-      'FlClash-0.9.4-pre.2-linux-amd64.rpm '
-      'FlClash-0.9.4-pre.2-linux-amd64.AppImage',
-    );
-    expect(
-      names(ReleaseOs.macos, ['dmg'], arch: ReleaseArch.arm64),
-      'FlClash-0.9.4-pre.2-macos-arm64.dmg',
-    );
-    expect(
       names(ReleaseOs.android, ['apk']),
       'FlClash-0.9.4-pre.2-android-arm64.apk '
       'FlClash-0.9.4-pre.2-android-armv7.apk '
       'FlClash-0.9.4-pre.2-android-amd64.apk '
       'FlClash-0.9.4-pre.2-android-universal.apk',
     );
-    expect(() => names(ReleaseOs.macos, ['deb']), throwsA(isA<PackageError>()));
+    expect(
+      () => names(ReleaseOs.windows, ['deb']),
+      throwsA(isA<PackageError>()),
+    );
   });
 
   group('Inno Setup script', () {
@@ -257,87 +233,6 @@ hooks:
     });
   });
 
-  test('points absolute RUNPATH entries at the library directory', () {
-    expect(
-      sanitizeRpath(r'/home/runner/lib:$ORIGIN/x:/usr/lib'),
-      r'$ORIGIN:$ORIGIN/x',
-    );
-    expect(sanitizeRpath(r'$ORIGIN'), r'$ORIGIN');
-  });
-
-  test(
-    'the AppImage leaves the C++ runtime and graphics stack to the host',
-    () {
-      const ldd = '''
-	linux-vdso.so.1 (0x0000ffff)
-	libkeybinder-3.0.so.0 => /lib/aarch64-linux-gnu/libkeybinder-3.0.so.0 (0x1)
-	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x2)
-	libEGL.so.1 => /lib/aarch64-linux-gnu/libEGL.so.1 (0x3)
-	/lib/ld-linux-aarch64.so.1 (0x4)
-''';
-
-      expect(bundledLibraries(ldd), {
-        '/lib/aarch64-linux-gnu/libkeybinder-3.0.so.0',
-      });
-    },
-  );
-
-  test('the AppImage passes launch arguments on and keeps LD_LIBRARY_PATH', () {
-    final appRun = appImageAppRun('FlClash');
-
-    expect(appRun, contains('exec ./FlClash "\$@"'));
-    expect(
-      appRun,
-      contains(
-        'export LD_LIBRARY_PATH="\$PWD/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"',
-      ),
-    );
-  });
-
-  test('the rpm spec keeps the Core bytes and names the arch', () {
-    final context = _context(ReleaseOs.linux, arch: ReleaseArch.arm64);
-    final spec = rpmSpec(context, context.makeConfig('rpm'));
-
-    expect(
-      spec,
-      startsWith(
-        '%global debug_package %{nil}\n%global __os_install_post %{nil}\n\n',
-      ),
-    );
-    expect(spec, contains('\nRelease: 2026111612%{?dist}\n'));
-    expect(spec, contains('\nBuildArch: aarch64'));
-    expect(spec, contains('\n%postun\nupdate-mime-database'));
-  });
-
-  test('the deb postrm removes the launcher link even when it is gone', () {
-    final context = _context(ReleaseOs.linux);
-    final binary = context.linuxBinaryName;
-    final files = debFiles(context, context.makeConfig('deb'));
-
-    expect(
-      files['DEBIAN/postinst'],
-      contains('\nln -s /opt/$binary/$binary /usr/bin/$binary\n'),
-    );
-    final postrm = files['DEBIAN/postrm']!;
-    expect(postrm, contains('\nrm -f /usr/bin/$binary\n'));
-    expect(postrm, isNot(contains('\nrm /usr/bin/')));
-    expect(postrm, endsWith('\nexit 0'));
-  });
-
-  test('desktop entries name the GTK application id as their window class', () {
-    final context = _context(ReleaseOs.linux);
-    final wmClass = 'StartupWMClass=${context.linuxApplicationId}';
-
-    expect(
-      rpmDesktopEntry(context, context.makeConfig('rpm')),
-      contains(wmClass),
-    );
-    expect(
-      appImageDesktopEntry(context, context.makeConfig('appimage')),
-      contains(wmClass),
-    );
-  });
-
   group('manifest', () {
     late Directory temp;
 
@@ -350,6 +245,7 @@ hooks:
       ReleaseArch arch,
       String extension, {
       ReleaseLine line = ReleaseLine.rs,
+      ReleaseForm? form,
     }) {
       Directory(directory).createSync(recursive: true);
       final context = PackageContext(
@@ -364,18 +260,22 @@ hooks:
         description: '',
         outputDirectory: directory,
       );
-      final name = context.assetName(arch, extension);
+      final name = context.assetName(arch, extension, form: form);
       File(p.join(directory, name)).writeAsStringSync(name);
-      return describeArtifact(context, PlannedArtifact(name: name, arch: arch));
+      return describeArtifact(
+        context,
+        PlannedArtifact(name: name, arch: arch, form: form),
+      );
     }
 
     test('records each artifact and writes the checksum file', () async {
-      final dir = p.join(temp.path, 'linux');
+      final dir = p.join(temp.path, 'windows');
       final entry = await artifact(
         dir,
-        ReleaseOs.linux,
+        ReleaseOs.windows,
         ReleaseArch.amd64,
-        'deb',
+        'zip',
+        form: ReleaseForm.portable,
       );
       final checksums = writeManifest(dir, [entry]);
 
@@ -390,45 +290,54 @@ hooks:
       expect(json['checksums'], checksums);
       expect(json['artifacts'], [
         {
-          'name': 'FlClash-0.9.4-linux-amd64.deb',
+          'name': 'FlClash-0.9.4-windows-amd64-portable.zip',
           'sha256': entry.sha256,
           'size': entry.name.length,
           'line': 'rs',
           'version': '0.9.4',
           'channel': 'stable',
-          'os': 'linux',
+          'os': 'windows',
           'arch': 'amd64',
-          'form': null,
+          'form': 'portable',
           'commit': 'c' * 40,
         },
       ]);
     });
 
     test('merges the manifests of several runs into one', () async {
-      final linux = p.join(temp.path, 'a');
-      final macos = p.join(temp.path, 'b');
+      final windows = p.join(temp.path, 'a');
+      final android = p.join(temp.path, 'b');
       final out = p.join(temp.path, 'dist');
-      writeManifest(linux, [
-        await artifact(linux, ReleaseOs.linux, ReleaseArch.amd64, 'deb'),
+      writeManifest(windows, [
+        await artifact(
+          windows,
+          ReleaseOs.windows,
+          ReleaseArch.amd64,
+          'zip',
+          form: ReleaseForm.portable,
+        ),
       ]);
-      writeManifest(macos, [
-        await artifact(macos, ReleaseOs.macos, ReleaseArch.arm64, 'dmg'),
+      writeManifest(android, [
+        await artifact(android, ReleaseOs.android, ReleaseArch.arm64, 'apk'),
       ]);
 
-      final checksums = await mergeManifests([linux, macos], out);
+      final checksums = await mergeManifests([windows, android], out);
 
       expect(readManifest(out).map((entry) => entry.name), [
-        'FlClash-0.9.4-linux-amd64.deb',
-        'FlClash-0.9.4-macos-arm64.dmg',
+        'FlClash-0.9.4-android-arm64.apk',
+        'FlClash-0.9.4-windows-amd64-portable.zip',
       ]);
       expect(
         File(
           p.join(out, checksums),
         ).readAsLinesSync().map((l) => l.split('  ').last),
-        ['FlClash-0.9.4-linux-amd64.deb', 'FlClash-0.9.4-macos-arm64.dmg'],
+        [
+          'FlClash-0.9.4-android-arm64.apk',
+          'FlClash-0.9.4-windows-amd64-portable.zip',
+        ],
       );
       expect(
-        File(p.join(out, 'FlClash-0.9.4-macos-arm64.dmg')).existsSync(),
+        File(p.join(out, 'FlClash-0.9.4-android-arm64.apk')).existsSync(),
         isTrue,
       );
     });
@@ -437,9 +346,9 @@ hooks:
       final dir = p.join(temp.path, 'a');
       final entry = await artifact(
         dir,
-        ReleaseOs.linux,
+        ReleaseOs.windows,
         ReleaseArch.amd64,
-        'deb',
+        'zip',
       );
       writeManifest(dir, [entry]);
       File(p.join(dir, entry.name)).writeAsStringSync('changed');
@@ -452,12 +361,17 @@ hooks:
 
     test('keeps one line and version per manifest', () async {
       final dir = p.join(temp.path, 'a');
-      final rs = await artifact(dir, ReleaseOs.linux, ReleaseArch.amd64, 'deb');
+      final rs = await artifact(
+        dir,
+        ReleaseOs.windows,
+        ReleaseArch.amd64,
+        'zip',
+      );
       final dev = await artifact(
         dir,
-        ReleaseOs.linux,
+        ReleaseOs.windows,
         ReleaseArch.amd64,
-        'rpm',
+        'exe',
         line: ReleaseLine.dev,
       );
 

@@ -332,7 +332,7 @@ class CurrentPageLabel extends _$CurrentPageLabel
   }
 
   void toProfiles() {
-    toPage(PageLabel.profiles);
+    toPage(PageLabel.proxies);
   }
 }
 
@@ -518,6 +518,204 @@ class DelayTestingGroups extends _$DelayTestingGroups
   }
 }
 
+String purityTestKey(int? profileId, String proxyName) =>
+    '${profileId ?? 0}\x00$proxyName';
+
+Map<String, ProxyPurity> purityMapForProfile(
+  Map<int, Map<String, ProxyPurity>> store,
+  int? profileId,
+) {
+  final legacy = store[0];
+  if (profileId == null || profileId == 0) {
+    return legacy ?? const <String, ProxyPurity>{};
+  }
+  final scoped = store[profileId];
+  if (legacy == null || legacy.isEmpty) {
+    return scoped ?? const <String, ProxyPurity>{};
+  }
+  if (scoped == null || scoped.isEmpty) {
+    return legacy;
+  }
+  return {...legacy, ...scoped};
+}
+
+ProxyPurity? proxyPurityLookup(
+  Map<int, Map<String, ProxyPurity>> store,
+  int? profileId,
+  String proxyName,
+) {
+  if (profileId != null && profileId != 0) {
+    final scoped = store[profileId]?[proxyName];
+    if (scoped != null) {
+      return scoped;
+    }
+  }
+  return store[0]?[proxyName];
+}
+
+@Riverpod(keepAlive: true)
+class PurityDataSource extends _$PurityDataSource
+    with AutoDisposeNotifierMixin {
+  Map<int, Map<String, ProxyPurity>>? _owned;
+  Map<int, Map<String, ProxyPurity>>? _published;
+
+  @override
+  Map<int, Map<String, ProxyPurity>> build() {
+    return const <int, Map<String, ProxyPurity>>{};
+  }
+
+  void setPurity(ProxyPurity purity) {
+    setPurities([purity]);
+  }
+
+  void setPurities(Iterable<ProxyPurity> purities) {
+    final store = _ownedStore();
+    var changed = false;
+    for (final purity in purities) {
+      final bucket = store.putIfAbsent(purity.profileId, () => {});
+      if (bucket[purity.proxyName] == purity) {
+        continue;
+      }
+      bucket[purity.proxyName] = purity;
+      changed = true;
+    }
+    if (changed) {
+      value = _published = UnmodifiableMapView({
+        for (final entry in store.entries)
+          entry.key: UnmodifiableMapView(entry.value),
+      });
+    }
+  }
+
+  void removeProfile(int profileId) {
+    final store = _ownedStore();
+    if (store.remove(profileId) == null) {
+      return;
+    }
+    value = _published = UnmodifiableMapView({
+      for (final entry in store.entries)
+        entry.key: UnmodifiableMapView(entry.value),
+    });
+  }
+
+  Map<int, Map<String, ProxyPurity>> _ownedStore() {
+    final owned = _owned;
+    if (owned != null && identical(state, _published)) {
+      return owned;
+    }
+    return _owned = {
+      for (final entry in state.entries) entry.key: {...entry.value},
+    };
+  }
+}
+
+@Riverpod(keepAlive: true)
+class PendingPurityTests extends _$PendingPurityTests
+    with AutoDisposeNotifierMixin {
+  final Map<String, int> _holds = {};
+  final Map<String, int> _runs = {};
+  final Map<String, PurityTestPhase> _phases = {};
+
+  @override
+  Map<String, PurityTestPhase> build() {
+    return const <String, PurityTestPhase>{};
+  }
+
+  void apply({
+    Iterable<String> acquired = const [],
+    Iterable<String> started = const [],
+    Iterable<String> finished = const [],
+    Iterable<String> released = const [],
+  }) {
+    final touched = <String>{};
+    for (final key in acquired) {
+      _holds[key] = (_holds[key] ?? 0) + 1;
+      touched.add(key);
+    }
+    for (final key in started) {
+      if (_holds.containsKey(key)) {
+        _runs[key] = (_runs[key] ?? 0) + 1;
+        touched.add(key);
+      }
+    }
+    for (final key in finished) {
+      _decrement(_runs, key);
+      _decrement(_holds, key);
+      touched.add(key);
+    }
+    for (final key in released) {
+      _decrement(_holds, key);
+      touched.add(key);
+    }
+    var changed = false;
+    for (final key in touched) {
+      final phase = !_holds.containsKey(key)
+          ? null
+          : _runs.containsKey(key)
+          ? PurityTestPhase.running
+          : PurityTestPhase.queued;
+      if (_phases[key] == phase) {
+        continue;
+      }
+      if (phase == null) {
+        _phases.remove(key);
+      } else {
+        _phases[key] = phase;
+      }
+      changed = true;
+    }
+    if (changed) {
+      value = UnmodifiableMapView(_phases);
+    }
+  }
+
+  void clear() {
+    if (_holds.isEmpty) {
+      return;
+    }
+    _holds.clear();
+    _runs.clear();
+    _phases.clear();
+    value = const <String, PurityTestPhase>{};
+  }
+
+  void _decrement(Map<String, int> counts, String key) {
+    final count = counts[key];
+    if (count == null) {
+      return;
+    }
+    if (count > 1) {
+      counts[key] = count - 1;
+    } else {
+      counts.remove(key);
+    }
+  }
+}
+
+@Riverpod(keepAlive: true)
+class PurityTestingGroups extends _$PurityTestingGroups
+    with AutoDisposeNotifierMixin {
+  @override
+  Set<String> build() {
+    return const <String>{};
+  }
+
+  bool start(String groupName) {
+    if (value.contains(groupName)) {
+      return false;
+    }
+    value = {...value, groupName};
+    return true;
+  }
+
+  void stop(String groupName) {
+    if (!value.contains(groupName)) {
+      return;
+    }
+    value = {...value}..remove(groupName);
+  }
+}
+
 @Riverpod(keepAlive: true)
 class HotKeyFailures extends _$HotKeyFailures with AutoDisposeNotifierMixin {
   @override
@@ -556,6 +754,52 @@ class Query extends _$Query with AutoDisposeNotifierMixin {
   @override
   String build(QueryTag tag) {
     return '';
+  }
+}
+
+@Riverpod(keepAlive: true)
+class ProxiesFilter extends _$ProxiesFilter with AutoDisposeNotifierMixin {
+  @override
+  ProxyFilter build() {
+    return const ProxyFilter();
+  }
+
+  void toggleAntigravity() {
+    value = state.copyWith(antigravityOnly: !state.antigravityOnly);
+  }
+
+  void toggleGemini() {
+    value = state.copyWith(geminiOnly: !state.geminiOnly);
+  }
+
+  void toggleCodex() {
+    value = state.copyWith(codexOnly: !state.codexOnly);
+  }
+
+  void toggleCountry(String countryCode) {
+    final normalized = countryCode.trim().toUpperCase();
+    if (normalized.isEmpty) {
+      return;
+    }
+    final next = Set<String>.from(state.countries);
+    if (!next.remove(normalized)) {
+      next.add(normalized);
+    }
+    value = state.copyWith(countries: Set.unmodifiable(next));
+  }
+
+  void clearCountries() {
+    if (state.countries.isEmpty) {
+      return;
+    }
+    value = state.copyWith(countries: const <String>{});
+  }
+
+  void clear() {
+    if (state.isEmpty) {
+      return;
+    }
+    value = const ProxyFilter();
   }
 }
 

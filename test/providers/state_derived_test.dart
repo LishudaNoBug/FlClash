@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/proxy_group_prefs.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
@@ -153,8 +154,8 @@ void main() {
     );
 
     container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Visible');
     expect(
       container
           .read(visibleGroupsStateProvider)
@@ -175,8 +176,8 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(testUrl: testUrl));
     container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Visible');
     void setGroup(String now) {
       container
           .read(groupsProvider.notifier)
@@ -260,8 +261,11 @@ void main() {
           .setDelay(Delay(url: testUrl, name: node.name, value: -1));
     }
     container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Auto');
+    container
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Balance');
 
     final groups = container.read(visibleGroupsStateProvider).value;
     expect(groups.first.all.map((proxy) => proxy.name), ['b']);
@@ -303,8 +307,8 @@ void main() {
         .read(delayDataSourceProvider.notifier)
         .setDelay(const Delay(url: testUrl, name: 'b', value: -1));
     container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Proxy');
 
     expect(
       container
@@ -343,8 +347,8 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(testUrl: testUrl));
     container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
+        .read(proxyGroupPrefsProvider.notifier)
+        .toggleHideTimeout(null, 'Proxy');
     final delays = container.read(delayDataSourceProvider.notifier);
     delays.setDelay(const Delay(url: testUrl, name: 'HK 01', value: -1));
     delays.setDelay(const Delay(url: testUrl, name: 'HK 02', value: -1));
@@ -370,7 +374,7 @@ void main() {
     final mobile = container.read(currentNavigationItemsStateProvider).value;
     expect(
       mobile.map((item) => item.label),
-      containsAll([PageLabel.dashboard, PageLabel.profiles, PageLabel.tools]),
+      containsAll([PageLabel.dashboard, PageLabel.proxies, PageLabel.tools]),
     );
     expect(
       mobile.map((item) => item.label),

@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "ai_switch_popup.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -30,6 +31,9 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Bottom-right non-focus-stealing confirmation popup for AI dual-track.
+  std::unique_ptr<AiSwitchPopupController> ai_switch_popup_;
 
   // rust_api's window module, which sees what a plugin's top-level window
   // procedure delegate saw.

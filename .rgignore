@@ -1,0 +1,22 @@
+# Generated code
+lib/**/generated/
+plugins/prism_ui/lib/generated/
+plugins/rust_api/lib/src/rust/frb_generated*.dart
+plugins/rust_api/rust/src/frb_generated.rs
+windows/flutter/generated_plugin_registrant.*
+windows/flutter/generated_plugins.cmake
+
+# Upstream Go core submodule
+core/Clash.Meta/
+
+# Unused platforms (Windows + Android only)
+macos/
+linux/
+
+# Build outputs, caches, and binaries
+build/
+dist/
+libclash/
+.dart_tool/
+services/helper/target/
+windows/flutter/ephemeral/

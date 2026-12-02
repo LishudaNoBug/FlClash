@@ -661,6 +661,7 @@ class DashboardSwitchRow extends StatelessWidget {
     required this.glyph,
     required this.title,
     this.subtitle,
+    this.subtitleColor,
     required this.value,
     required this.onChanged,
     required this.iconSize,
@@ -674,6 +675,7 @@ class DashboardSwitchRow extends StatelessWidget {
   final Glyph glyph;
   final String title;
   final String? subtitle;
+  final Color? subtitleColor;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final double iconSize;
@@ -767,7 +769,9 @@ class DashboardSwitchRow extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DashboardText.label(context),
+                    style: DashboardText.label(
+                      context,
+                    ).copyWith(color: subtitleColor),
                   ),
               ],
             ),
@@ -821,6 +825,7 @@ class DashboardIconButton extends StatelessWidget {
     required this.glyph,
     required this.tooltip,
     required this.onPressed,
+    this.isLoading = false,
   });
 
   static const size = 32.0;
@@ -829,6 +834,7 @@ class DashboardIconButton extends StatelessWidget {
   final Glyph glyph;
   final String tooltip;
   final VoidCallback? onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -849,8 +855,10 @@ class DashboardIconButton extends StatelessWidget {
             tapTargetSize: TapTargetSize.shrinkWrap,
             foregroundColor: context.colorScheme.onSurfaceVariant,
           ),
-          onPressed: onPressed,
-          icon: GlyphIcon(glyph, size: glyphSize),
+          onPressed: isLoading ? null : onPressed,
+          icon: isLoading
+              ? const ActivityIndicator(size: glyphSize)
+              : GlyphIcon(glyph, size: glyphSize),
         ),
       ),
     );

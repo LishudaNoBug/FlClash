@@ -22,14 +22,7 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.proxies,
         label: PageLabel.proxies,
         builder: (_) => const ProxiesView(),
-        modes: hasProxies
-            ? [NavigationItemMode.mobile, NavigationItemMode.desktop]
-            : [],
-      ),
-      NavigationItem(
-        glyph: AppGlyphs.profiles,
-        label: PageLabel.profiles,
-        builder: (_) => const ProfilesView(),
+        modes: [NavigationItemMode.mobile, NavigationItemMode.desktop],
       ),
       NavigationItem(
         glyph: AppGlyphs.requests,

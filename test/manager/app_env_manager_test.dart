@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() {
+  setUp(() {
     globalState.appEnv = 'stable';
   });
 
@@ -25,6 +25,16 @@ void main() {
   }
 
   testWidgets('a stable build carries no banner', (tester) async {
+    await pump(tester, safeMode: false);
+
+    expect(find.byKey(const Key('child')), findsOneWidget);
+    expect(find.byType(Banner), findsNothing);
+  });
+
+  testWidgets('a pre-release build carries no corner ribbon banner', (
+    tester,
+  ) async {
+    globalState.appEnv = 'pre';
     await pump(tester, safeMode: false);
 
     expect(find.byKey(const Key('child')), findsOneWidget);

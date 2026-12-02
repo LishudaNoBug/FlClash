@@ -52,14 +52,26 @@ class SetupAction extends _$SetupAction {
   @override
   void build() {
     ref.onDispose(_stopRuntimeTicker);
-    ref.listen(appVisibleProvider, (_, _) => _syncRuntimeTicker());
+    ref.listen(appVisibleProvider, (_, visible) {
+      final hadTimer = _runtimeTimer != null;
+      _syncRuntimeTicker();
+      if (visible && hadTimer && _startTime != null) {
+        _updateRunTime();
+      }
+    });
     ref.listen(
       appSettingProvider.select((state) => state.showTrayTitle),
       (_, _) => _syncRuntimeTicker(),
     );
   }
 
-  bool get _isTrafficShown =>
+  /// Desktop keeps sampling traffic while hidden or minimized to the tray so
+  /// the dashboard speed trend history stays continuous.
+  @protected
+  bool get keepTrafficPollingWhenHidden => system.isDesktop;
+
+  bool get _shouldPollTraffic =>
+      keepTrafficPollingWhenHidden ||
       ref.read(appVisibleProvider) ||
       (system.isMacOS &&
           !ref.read(safeModeProvider) &&
@@ -77,7 +89,13 @@ class SetupAction extends _$SetupAction {
   Future<bool> fullSetup() async {
     if (!ref.read(initProvider)) return true;
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
-    ref.read(delayDataSourceProvider.notifier).value = {};
+    final activeId = ref.read(currentProfileIdProvider);
+    final carriedDelays = activeId == null
+        ? null
+        : ref
+              .read(previewDelayDataSourceProvider.notifier)
+              .takeProfileDelays(activeId);
+    ref.read(delayDataSourceProvider.notifier).value = carriedDelays ?? {};
     final setupResult = applyProfile(force: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
     ref.read(requestsProvider.notifier).value = FixedList(maxRequestsLength);
@@ -86,6 +104,8 @@ class SetupAction extends _$SetupAction {
     );
     ref.read(dnsQueryCountProvider.notifier).value = 0;
     ref.read(requestCountProvider.notifier).value = 0;
+    unawaited(ref.read(trafficStatisticsProvider.notifier).flush());
+    ref.read(trafficStatisticsProvider.notifier).resetSession();
     try {
       return await setupResult;
     } catch (e, s) {
@@ -110,7 +130,7 @@ class SetupAction extends _$SetupAction {
   }
 
   void _syncRuntimeTicker() {
-    if (_startTime == null || !_isTrafficShown) {
+    if (_startTime == null || !_shouldPollTraffic) {
       _stopRuntimeTicker();
       return;
     }
@@ -130,7 +150,9 @@ class SetupAction extends _$SetupAction {
   }
 
   void _refreshRunningState() {
-    _updateRunTime();
+    if (ref.read(appVisibleProvider)) {
+      _updateRunTime();
+    }
     unawaited(ref.read(commonActionProvider.notifier).updateTraffic());
   }
 
@@ -263,6 +285,13 @@ class SetupAction extends _$SetupAction {
     if (!_isCurrent(request)) {
       return true;
     }
+    await Future.wait([
+      ref.read(trafficStatisticsProvider.notifier).flush(),
+      ref.read(speedHistoryProvider.notifier).flush(),
+    ]);
+    ref
+        .read(trafficStatisticsProvider.notifier)
+        .resetSession(resetCoreBaseline: true);
     resetCoreTraffic();
     ref.read(trafficsProvider.notifier).clear();
     ref.read(totalTrafficProvider.notifier).value = const Traffic();
@@ -400,6 +429,7 @@ class SetupAction extends _$SetupAction {
   }
 
   void changeMode(Mode mode) {
+    final prev = ref.read(patchClashConfigProvider).mode;
     ref
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: mode));
@@ -407,6 +437,16 @@ class SetupAction extends _$SetupAction {
       ref
           .read(proxiesActionProvider.notifier)
           .updateCurrentGroupName(GroupName.GLOBAL.name);
+    }
+    if (prev != mode &&
+        mode != Mode.direct &&
+        !ref.read(isStartProvider) &&
+        !ref.read(safeModeProvider)) {
+      dialogs.showBanner(
+        currentAppLocalizations.proxyNotStartedModeBanner(mode.label),
+        level: BannerLevel.warning,
+        onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
+      );
     }
   }
 
@@ -593,6 +633,7 @@ class SetupAction extends _$SetupAction {
             : lastMatchTarget(profileBase.base.matchRules),
         safeMode: ref.read(safeModeProvider),
         mitmModules: setupState.mitmModules,
+        aiDualTrackEnabled: setupState.aiDualTrackEnabled,
       ),
     );
     if (profileBase == null) {
@@ -670,6 +711,20 @@ class SetupAction extends _$SetupAction {
       );
     }
     return (proxies: proxies, rules: ruleProviders);
+  }
+
+  Future<PreviewProfileParams> buildPreviewParams(int profileId) async {
+    final setupState = await ref.read(setupStateProvider(profileId).future);
+    final patchClashConfig = ref.read(patchClashConfigProvider);
+    final res = await getProfile(
+      setupState: setupState,
+      patchConfig: patchClashConfig,
+    );
+    return PreviewProfileParams(
+      profileId: profileId,
+      base: res.base,
+      yaml: res.base == null ? res.yaml : null,
+    );
   }
 
   Future<String> getProfileWithId(int profileId) async {

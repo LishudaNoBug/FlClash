@@ -28,6 +28,7 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
       $enumDecodeNullable(_$ProfileTypeEnumMap, json['type']) ??
       ProfileType.file,
   label: json['label'] as String? ?? '',
+  hoverText: json['hoverText'] as String? ?? '',
   currentGroupName: json['currentGroupName'] as String?,
   url: json['url'] as String? ?? '',
   ageSecretKey: json['ageSecretKey'] as String? ?? '',
@@ -69,6 +70,7 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'id': instance.id,
   'type': _$ProfileTypeEnumMap[instance.type]!,
   'label': instance.label,
+  'hoverText': instance.hoverText,
   'currentGroupName': instance.currentGroupName,
   'url': instance.url,
   'ageSecretKey': instance.ageSecretKey,

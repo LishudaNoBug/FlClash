@@ -40,6 +40,24 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> deleteProfile(int id) async {
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
+    ref.read(purityDataSourceProvider.notifier).removeProfile(id);
+    ref.read(previewDelayDataSourceProvider.notifier).removeProfile(id);
+    ref.read(aiDualTrackProfilePrefsProvider.notifier).removeProfile(id);
+    ref.read(aiAutoProbeProvider.notifier).removeProfile(id);
+    unawaited(
+      database.proxyPuritiesDao.deleteForProfile(id).catchError((Object _) {}),
+    );
+    if (ref.read(viewedProfileIdProvider) == id) {
+      ref.read(viewedProfileIdProvider.notifier).followActive();
+    }
+    final key = id.toString();
+    if (ref.read(appSettingProvider).dashboardProxyGroups.containsKey(key)) {
+      ref.read(appSettingProvider.notifier).update((state) {
+        final next = Map<String, List<String>>.from(state.dashboardProxyGroups)
+          ..remove(key);
+        return state.copyWith(dashboardProxyGroups: next);
+      });
+    }
     final currentProfileId = ref.read(currentProfileIdProvider);
     if (currentProfileId == id) {
       final profiles = ref.read(profilesProvider);
@@ -192,6 +210,11 @@ class ProfilesAction extends _$ProfilesAction {
             {label},
             force: true,
           ),
+        );
+        unawaited(
+          ref
+              .read(profilePreviewProvider.notifier)
+              .refreshIfPreviewing(profile.id),
         );
       }
     } finally {
@@ -364,7 +387,7 @@ class ProfilesAction extends _$ProfilesAction {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    ref.read(currentPageLabelProvider.notifier).value = PageLabel.profiles;
+    ref.read(currentPageLabelProvider.notifier).toProfiles();
   }
 
   Future<void> addProfileFromLink(

@@ -10,6 +10,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/proxies/card.dart';
+import 'package:fl_clash/views/proxies/group_controls.dart';
 import 'package:fl_clash/views/proxies/group_tabs.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/views/proxies/tab.dart';
@@ -288,7 +289,9 @@ void main() {
     final tabs = tester.getRect(tabOf('B'));
     final grid = tester.getRect(find.byType(GridView));
 
-    expect(grid.top, tabs.bottom + 16);
+    final compactBar = tester.getRect(find.byType(GroupCompactActionBar));
+    expect(compactBar.top, tabs.bottom + 8);
+    expect(grid.top, compactBar.bottom);
     expect(tester.getRect(find.byType(ProxyCard).first).top, grid.top);
   });
 

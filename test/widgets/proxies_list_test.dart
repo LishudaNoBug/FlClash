@@ -23,6 +23,7 @@ class _RecordingProxiesAction extends ProxiesAction {
   Future<void> delayTestPageGroup(
     String groupName, {
     bool matchSearch = true,
+    int? previewProfileId,
   }) async {
     tested.add(groupName);
   }
@@ -118,7 +119,7 @@ void main() {
 
   Future<void> revealHeaderOf(WidgetTester tester, String groupName) async {
     await tester.scrollUntilVisible(
-      actionOf(groupName, 'Scroll to selected'),
+      actionOf(groupName, '滚动到已选'),
       200,
       scrollable: scrollable(),
     );
@@ -144,7 +145,7 @@ void main() {
     await pumpList(tester, selectedMap: {'G1': 'G1-25'});
     await revealHeaderOf(tester, 'G1');
 
-    await tester.tap(actionOf('G1', 'Scroll to selected'));
+    await tester.tap(actionOf('G1', '滚动到已选'));
     await tester.pumpAndSettle();
 
     final header = tester.getRect(headerOf('G1'));
@@ -212,7 +213,7 @@ void main() {
     expect(surfaceOf(tester, 'G0').shadows, isNull);
 
     final position = tester.state<ScrollableState>(scrollable()).position;
-    position.jumpTo(200);
+    position.jumpTo(460);
     await tester.pump();
     final floating = surfaceOf(tester, 'G0');
     expect(floating.shadows, isNotEmpty);
@@ -281,8 +282,8 @@ void main() {
     );
   });
 
-  testWidgets('a desktop window lays the groups out in columns and pins the '
-      'header of an unfolded one', (tester) async {
+  testWidgets('a desktop window stacks groups full-width in Clash Verge style '
+      'and pins the header of an unfolded one', (tester) async {
     await pumpList(tester, viewMode: ViewMode.desktop);
     container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
       'G2',
@@ -292,26 +293,269 @@ void main() {
     final second = tester.getRect(headerOf('G1'));
     final third = tester.getRect(headerOf('G2'));
 
-    expect(second.top, first.top);
+    expect(second.left, first.left);
+    expect(second.width, first.width);
     expect(
-      second.left - first.right,
+      second.top - first.bottom,
       cardSpacingOf(tester.element(headerOf('G1')), ViewMode.desktop),
     );
     expect(third.left, first.left);
-    expect(third.top, greaterThan(first.bottom));
+    expect(third.top, greaterThan(second.bottom));
+    expect(
+      find.descendant(of: headerOf('G0'), matching: find.text('40')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: headerOf('G0'), matching: find.text('Selector')),
+      findsOneWidget,
+    );
 
+    final contentTop = tester.element(headerOf('G0')).contentTopPadding;
     final position = tester.state<ScrollableState>(scrollable()).position;
-    position.jumpTo(40);
+    position.jumpTo(third.top - contentTop + 200);
     await tester.pump();
 
-    expect(tester.getRect(headerOf('G0')).top, first.top - 40);
-    expect(tester.getRect(headerOf('G1')).top, second.top - 40);
-
-    position.jumpTo(third.top - first.top + 200);
-    await tester.pump();
-
-    expect(tester.getRect(headerOf('G2')).top, first.top);
+    expect(tester.getRect(headerOf('G2')).top, contentTop);
   });
+
+  testWidgets(
+    'unified filter bar combines AG/Gemini/Codex/country/name independently from gateway, URLTest, and purity sorts',
+    (tester) async {
+      const usFast = Proxy(name: '🇺🇸 US IEPL 1', type: 'Trojan');
+      const usBlocked = Proxy(name: '🇺🇸 US Standard 2', type: 'Trojan');
+      const jpClean = Proxy(name: '🇯🇵 JP Clean 1', type: 'Trojan');
+      await pumpList(
+        tester,
+        viewMode: ViewMode.desktop,
+        unfoldSet: const {'Proxies'},
+        groups: const [
+          Group(
+            name: 'Proxies',
+            type: GroupType.Selector,
+            all: [usFast, usBlocked, jpClean],
+          ),
+        ],
+      );
+
+      final testUrl = container.read(realTestUrlProvider());
+      container.read(delayDataSourceProvider.notifier).setDelays([
+        Delay(name: usFast.name, url: testUrl, value: 180),
+        Delay(name: usBlocked.name, url: testUrl, value: 60),
+        Delay(name: jpClean.name, url: testUrl, value: 120),
+      ]);
+      container.read(purityDataSourceProvider.notifier).setPurities([
+        ProxyPurity(
+          proxyName: usFast.name,
+          exitCountryCode: 'US',
+          agAvailable: true,
+          agDelayMs: 90,
+          gmAvailable: true,
+          gmDelayMs: 210,
+          gmRegion: 'US',
+          cxAvailable: true,
+          cxDelayMs: 250,
+          cxRegion: 'US',
+          score: 85,
+          checkedAt: DateTime(2026, 11, 24),
+        ),
+        ProxyPurity(
+          proxyName: usBlocked.name,
+          exitCountryCode: 'US',
+          agAvailable: false,
+          gmAvailable: false,
+          cxAvailable: true,
+          cxDelayMs: 110,
+          cxRegion: 'US',
+          score: 40,
+          checkedAt: DateTime(2026, 11, 24),
+        ),
+        ProxyPurity(
+          proxyName: jpClean.name,
+          exitCountryCode: 'JP',
+          agAvailable: true,
+          agDelayMs: 150,
+          gmAvailable: true,
+          gmDelayMs: 130,
+          gmRegion: 'JP',
+          cxAvailable: false,
+          score: 98,
+          checkedAt: DateTime(2026, 11, 24),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      final profileId = container.read(currentProfileIdProvider);
+
+      // No global top filter/sort toolbar remains; controls live on each group.
+      expect(find.text('场景'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('group_filter_Proxies')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('group_sort_Proxies')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('group_search_toggle_Proxies')),
+        findsOneWidget,
+      );
+
+      Future<void> pickSort(String label) async {
+        await tester.tap(find.byKey(const ValueKey('group_sort_Proxies')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> toggleFilter(String label) async {
+        await tester.tap(find.byKey(const ValueKey('group_filter_Proxies')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      // Sort by Antigravity delay (usFast 90 < jpClean 150 < usBlocked unavailable)
+      await pickSort('Antigravity 延迟');
+      expect(
+        container.read(proxyGroupPrefsProvider).sortFor(profileId, 'Proxies'),
+        ProxiesSortType.antigravityDelay,
+      );
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [usFast.name, jpClean.name, usBlocked.name],
+      );
+
+      // Sort by Gemini delay (jpClean 130 < usFast 210 < usBlocked unavailable)
+      await pickSort('Gemini 延迟');
+      expect(
+        container.read(proxyGroupPrefsProvider).sortFor(profileId, 'Proxies'),
+        ProxiesSortType.geminiDelay,
+      );
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [jpClean.name, usFast.name, usBlocked.name],
+      );
+
+      // Sort by ChatGPT/Codex delay (usBlocked 110 < usFast 250 < jpClean unavailable)
+      await pickSort('ChatGPT/Codex 延迟');
+      expect(
+        container.read(proxyGroupPrefsProvider).sortFor(profileId, 'Proxies'),
+        ProxiesSortType.codexDelay,
+      );
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [usBlocked.name, usFast.name, jpClean.name],
+      );
+
+      // Sort by URLTest delay (usBlocked 60 < jpClean 120 < usFast 180)
+      await pickSort('URLTest 延迟');
+      expect(
+        container.read(proxyGroupPrefsProvider).sortFor(profileId, 'Proxies'),
+        ProxiesSortType.delay,
+      );
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [usBlocked.name, jpClean.name, usFast.name],
+      );
+
+      // Filtering Antigravity + Gemini does NOT override URLTest sort (jpClean 120 < usFast 180)!
+      await toggleFilter('Antigravity');
+      await toggleFilter('Gemini');
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [jpClean.name, usFast.name],
+      );
+      expect(
+        find.descendant(of: headerOf('Proxies'), matching: find.text('2/3')),
+        findsOneWidget,
+      );
+
+      // Sort by purity while filters remain active (jpClean 98 > usFast 85)
+      await pickSort('纯净度');
+      expect(
+        container.read(proxyGroupPrefsProvider).sortFor(profileId, 'Proxies'),
+        ProxiesSortType.purity,
+      );
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [jpClean.name, usFast.name],
+      );
+
+      // Filter by country inside the per-group filter menu submenu.
+      await tester.tap(find.byKey(const ValueKey('group_filter_Proxies')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('区域').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('美国').last);
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .single
+            .all
+            .map((p) => p.name),
+        [usFast.name],
+      );
+
+      // Per-group inline search narrows to empty while keeping group header + clear button.
+      await tester.tap(
+        find.byKey(const ValueKey('group_search_toggle_Proxies')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('group_search_field_Proxies')),
+        'nonexistent',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: headerOf('Proxies'), matching: find.text('0/3')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('group_clear_filters_Proxies')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('group_clear_filters_Proxies')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        container.read(proxiesListStateProvider).groups.single.all,
+        hasLength(3),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('scroll to selected stays put without a selection', (
     tester,
@@ -320,7 +564,7 @@ void main() {
     await revealHeaderOf(tester, 'G1');
     final before = tester.getRect(headerOf('G1'));
 
-    await tester.tap(actionOf('G1', 'Scroll to selected'));
+    await tester.tap(actionOf('G1', '滚动到已选'));
     await tester.pumpAndSettle();
 
     expect(tester.getRect(headerOf('G1')), before);
@@ -340,7 +584,7 @@ void main() {
   testWidgets('the delay test button tests its own group only', (tester) async {
     await pumpList(tester);
 
-    await tester.tap(actionOf('G0', 'Delay test'));
+    await tester.tap(actionOf('G0', '延迟测试'));
     await tester.pump();
 
     expect(_RecordingProxiesAction.tested, ['G0']);
@@ -361,7 +605,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(actionOf('G0', 'Delay test'), warnIfMissed: false);
+    await tester.tap(actionOf('G0', '延迟测试'), warnIfMissed: false);
     await tester.pump();
     expect(_RecordingProxiesAction.tested, isEmpty);
 
@@ -370,4 +614,131 @@ void main() {
 
     expect(find.byType(ActivityIndicator), findsNothing);
   });
+
+  testWidgets(
+    'AI groups only show their own AI delay sort and promote region filter onto the header bar',
+    (tester) async {
+      const usNode = Proxy(name: '🇺🇸 美国 01', type: 'vless');
+      const jpNode = Proxy(name: '🇯🇵 日本 01', type: 'vless');
+      final groups = [
+        const Group(
+          type: GroupType.Selector,
+          name: aiGeminiGroupName,
+          all: [usNode, jpNode],
+        ),
+        const Group(
+          type: GroupType.Selector,
+          name: aiOpenAiGroupName,
+          all: [usNode, jpNode],
+        ),
+        const Group(
+          type: GroupType.Selector,
+          name: aiAntigravityGroupName,
+          all: [usNode, jpNode],
+        ),
+      ];
+      await pumpList(
+        tester,
+        groups: groups,
+        unfoldSet: const {
+          aiGeminiGroupName,
+          aiOpenAiGroupName,
+          aiAntigravityGroupName,
+        },
+      );
+
+      final expectedOwnSort = {
+        aiGeminiGroupName: 'Gemini 延迟',
+        aiOpenAiGroupName: 'ChatGPT/Codex 延迟',
+        aiAntigravityGroupName: 'Antigravity 延迟',
+      };
+      final allAiSorts = expectedOwnSort.values.toSet();
+
+      for (final entry in expectedOwnSort.entries) {
+        final groupName = entry.key;
+        final ownSortLabel = entry.value;
+
+        // Sort menu only shows this AI group's own AI delay sort.
+        await tester.tap(find.byKey(ValueKey('group_sort_$groupName')));
+        await tester.pumpAndSettle();
+        final sortMenu = find.byType(PopupMenu);
+        expect(
+          find.descendant(of: sortMenu, matching: find.text(ownSortLabel)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: sortMenu, matching: find.text('URLTest 延迟')),
+          findsOneWidget,
+        );
+        for (final other in allAiSorts.where((s) => s != ownSortLabel)) {
+          expect(
+            find.descendant(of: sortMenu, matching: find.text(other)),
+            findsNothing,
+          );
+        }
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+
+        // Filter button on header bar is promoted directly to Region filter.
+        final regionButton = find.byKey(ValueKey('group_filter_$groupName'));
+        expect(regionButton, findsOneWidget);
+        expect(tester.widget<IconButton>(regionButton).tooltip, '区域');
+        await tester.tap(regionButton);
+        await tester.pumpAndSettle();
+        final regionMenu = find.byType(PopupMenu);
+        expect(
+          find.descendant(of: regionMenu, matching: find.text('全部地区')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: regionMenu, matching: find.textContaining('美国')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: regionMenu, matching: find.text('Antigravity')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: regionMenu, matching: find.text('Gemini')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: regionMenu, matching: find.text('ChatGPT/Codex')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: regionMenu, matching: find.text('隐藏超时代理')),
+          findsNothing,
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+
+      // Picking a region directly filters AI-Gemini without a submenu.
+      await tester.tap(
+        find.byKey(const ValueKey('group_filter_$aiGeminiGroupName')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('美国').last);
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(proxiesListStateProvider)
+            .groups
+            .firstWhere((g) => g.name == aiGeminiGroupName)
+            .all
+            .map((p) => p.name),
+        [usNode.name],
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('group_filter_$aiGeminiGroupName')),
+            )
+            .tooltip,
+        contains('美国'),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

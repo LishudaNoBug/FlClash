@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
@@ -410,5 +411,340 @@ func TestEncodeConfigMappingKeepsEveryKeyAfterAnOpenEndedScalar(t *testing.T) {
 	}
 	if !reflect.DeepEqual(decoded.Rules, rules) {
 		t.Errorf("decoded %d rules, want all %d in order", len(decoded.Rules), len(rules))
+	}
+}
+
+func yamlSeqNode(t *testing.T, raw string) *yaml.Node {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(raw), &doc); err != nil {
+		t.Fatalf("unmarshal yaml: %v", err)
+	}
+	if len(doc.Content) == 0 {
+		return nil
+	}
+	return doc.Content[0]
+}
+
+func decodeGroupMaps(t *testing.T, node *yaml.Node) []map[string]any {
+	t.Helper()
+	if node == nil {
+		return nil
+	}
+	var out []map[string]any
+	if err := node.Decode(&out); err != nil {
+		t.Fatalf("decode groups: %v", err)
+	}
+	return out
+}
+
+func TestPrependProxyGroupsExtractsPrimaryFallbackAndPreservesOriginalGroups(t *testing.T) {
+	added := yamlSeqNode(t, `
+- name: AI-Antigravity
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+- name: AI-Gemini
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+- name: AI-OpenAI
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+`)
+	profile := yamlSeqNode(t, `
+- name: GLOBAL
+  type: select
+  proxies: [MainProxy]
+- name: HiddenGroup
+  type: select
+  hidden: true
+  proxies: [a]
+- name: Auto
+  type: url-test
+  proxies: [a, b]
+- name: MainProxy
+  type: select
+  proxies: [Auto, a, b]
+`)
+
+	merged, err := prependProxyGroups(added, profile)
+	if err != nil {
+		t.Fatalf("prependProxyGroups = %v", err)
+	}
+
+	groups := decodeGroupMaps(t, merged)
+	if len(groups) != 7 {
+		t.Fatalf("len(groups) = %d, want 7: %+v", len(groups), groups)
+	}
+	wantOrder := []string{"AI-Antigravity", "AI-Gemini", "AI-OpenAI", "GLOBAL", "HiddenGroup", "Auto", "MainProxy"}
+	for i, wantName := range wantOrder {
+		if groups[i]["name"] != wantName {
+			t.Errorf("groups[%d].name = %v, want %s", i, groups[i]["name"], wantName)
+		}
+	}
+	for i := 0; i < 3; i++ {
+		wantProxies := []any{"MainProxy", "DIRECT"}
+		if !reflect.DeepEqual(groups[i]["proxies"], wantProxies) {
+			t.Errorf("groups[%d].proxies = %#v, want %#v", i, groups[i]["proxies"], wantProxies)
+		}
+		if groups[i]["include-all"] != true {
+			t.Errorf("groups[%d].include-all = %#v, want true", i, groups[i]["include-all"])
+		}
+	}
+}
+
+func TestPrependProxyGroupsDeduplicatesByNameAndKeepsOriginalGroup(t *testing.T) {
+	added := yamlSeqNode(t, `
+- name: AI-Antigravity
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+- name: AI-Gemini
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+- name: AI-OpenAI
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+`)
+	profile := yamlSeqNode(t, `
+- name: AI-Antigravity
+  type: select
+  proxies: [a]
+- name: AutoBest
+  type: url-test
+  proxies: [a, b]
+`)
+
+	merged, err := prependProxyGroups(added, profile)
+	if err != nil {
+		t.Fatalf("prependProxyGroups = %v", err)
+	}
+
+	groups := decodeGroupMaps(t, merged)
+	if len(groups) != 4 {
+		t.Fatalf("len(groups) = %d, want 4: %+v", len(groups), groups)
+	}
+	wantOrder := []string{"AI-Gemini", "AI-OpenAI", "AI-Antigravity", "AutoBest"}
+	for i, wantName := range wantOrder {
+		if groups[i]["name"] != wantName {
+			t.Errorf("groups[%d].name = %v, want %s", i, groups[i]["name"], wantName)
+		}
+	}
+	// AI-Gemini and AI-OpenAI fall back to url-test group AutoBest (skipping
+	// AI-Antigravity), while the profile's existing AI-Antigravity stays untouched.
+	for i := 0; i < 2; i++ {
+		if !reflect.DeepEqual(groups[i]["proxies"], []any{"AutoBest", "DIRECT"}) {
+			t.Errorf("groups[%d] proxies = %#v, want [AutoBest DIRECT]", i, groups[i]["proxies"])
+		}
+	}
+	if !reflect.DeepEqual(groups[2]["proxies"], []any{"a"}) {
+		t.Errorf("existing AI-Antigravity proxies = %#v, want [a]", groups[2]["proxies"])
+	}
+}
+
+func TestPrependProxyGroupsFallsBackToDirectWhenProfileHasNoGroups(t *testing.T) {
+	added := yamlSeqNode(t, `
+- name: AI-Antigravity
+  type: select
+  include-all: true
+- name: AI-Gemini
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+- name: AI-OpenAI
+  type: select
+  include-all: true
+  proxies: [DIRECT]
+`)
+
+	merged, err := prependProxyGroups(added, nil)
+	if err != nil {
+		t.Fatalf("prependProxyGroups = %v", err)
+	}
+
+	groups := decodeGroupMaps(t, merged)
+	if len(groups) != 3 {
+		t.Fatalf("len(groups) = %d, want 3", len(groups))
+	}
+	for i := range groups {
+		if !reflect.DeepEqual(groups[i]["proxies"], []any{"DIRECT"}) {
+			t.Errorf("groups[%d].proxies = %#v, want [DIRECT]", i, groups[i]["proxies"])
+		}
+	}
+}
+
+func TestLoadConfigWithBaseInjectsAiDualTrackGroupsAndQuicRules(t *testing.T) {
+	const profileWithProviders = `mixed-port: 7000
+proxies:
+  - {name: top-us, type: socks5, server: 127.0.0.1, port: 1080}
+proxy-providers:
+  inline-sub:
+    type: inline
+    payload:
+      - {name: provider-jp, type: socks5, server: 127.0.0.2, port: 1080}
+proxy-groups:
+  - {name: Main, type: select, proxies: [top-us], use: [inline-sub]}
+rules:
+  - DOMAIN-SUFFIX,example.com,Main
+  - MATCH,Main
+`
+	path := writeBaseProfile(t, profileWithProviders)
+	base, err := handleGetProfileBase(PathParams{Path: path})
+	if err != nil {
+		t.Fatalf("handleGetProfileBase = %v", err)
+	}
+	aiRules := []string{
+		"AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googleapis.com)),REJECT",
+		"AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,google.com)),REJECT",
+		"AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,antigravity.google)),REJECT",
+		"AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,chatgpt.com)),REJECT",
+		"AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,openai.com)),REJECT",
+		"DOMAIN-SUFFIX,antigravity.google,AI-Antigravity",
+		"DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,AI-Antigravity",
+		"DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,AI-Antigravity",
+		"DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,AI-Antigravity",
+		"AND,((PROCESS-NAME,Antigravity.exe),(DOMAIN-SUFFIX,oauth2.googleapis.com)),AI-Antigravity",
+		"AND,((PROCESS-NAME,Antigravity.exe),(DOMAIN-SUFFIX,accounts.google.com)),AI-Antigravity",
+		"AND,((PROCESS-NAME,language_server_windows_x64.exe),(DOMAIN-SUFFIX,oauth2.googleapis.com)),AI-Antigravity",
+		"AND,((PROCESS-NAME,language_server_windows_x64.exe),(DOMAIN-SUFFIX,accounts.google.com)),AI-Antigravity",
+		"DOMAIN-SUFFIX,generativelanguage.googleapis.com,AI-Gemini",
+		"DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,makersuite.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,aistudio.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,gemini.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,bard.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,deepmind.google,AI-Gemini",
+		"DOMAIN-SUFFIX,notebooklm.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,jules.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,oauth2.googleapis.com,AI-Gemini",
+		"DOMAIN-SUFFIX,accounts.google.com,AI-Gemini",
+		"DOMAIN-SUFFIX,openai.com,AI-OpenAI",
+		"DOMAIN-SUFFIX,chatgpt.com,AI-OpenAI",
+		"DOMAIN-SUFFIX,oaistatic.com,AI-OpenAI",
+		"DOMAIN-SUFFIX,oaiusercontent.com,AI-OpenAI",
+		"DOMAIN-SUFFIX,sora.com,AI-OpenAI",
+	}
+	overlay := overlayOf(t, base, aiRules, map[string]any{
+		"proxy-groups": []map[string]any{
+			{"name": "AI-Antigravity", "type": "select", "include-all": true, "proxies": []string{"DIRECT"}},
+			{"name": "AI-Gemini", "type": "select", "include-all": true, "proxies": []string{"DIRECT"}},
+			{"name": "AI-OpenAI", "type": "select", "include-all": true, "proxies": []string{"DIRECT"}},
+		},
+	})
+	configPath := filepath.Join(t.TempDir(), "config.yaml")
+
+	cfg, err := loadConfigWithBase(&SetupBase{Path: path, Overlay: overlay}, configPath)
+	if err != nil {
+		t.Fatalf("loadConfigWithBase = %v", err)
+	}
+
+	gotRules := ruleStrings(cfg)
+	if len(gotRules) != len(aiRules)+2 {
+		t.Fatalf("len(rules) = %d, want %d: %v", len(gotRules), len(aiRules)+2, gotRules)
+	}
+	if !strings.HasPrefix(gotRules[0], "AND,") || !strings.HasSuffix(gotRules[0], ",REJECT") {
+		t.Errorf("first rule = %q, want QUIC UDP 443 REJECT", gotRules[0])
+	}
+	if gotRules[5] != "DomainSuffix,antigravity.google,AI-Antigravity" {
+		t.Errorf("rule[5] = %q, want antigravity.google -> AI-Antigravity", gotRules[5])
+	}
+	if gotRules[13] != "DomainSuffix,generativelanguage.googleapis.com,AI-Gemini" {
+		t.Errorf("rule[13] = %q, want generativelanguage.googleapis.com -> AI-Gemini", gotRules[13])
+	}
+	if gotRules[24] != "DomainSuffix,openai.com,AI-OpenAI" {
+		t.Errorf("rule[24] = %q, want openai.com -> AI-OpenAI", gotRules[24])
+	}
+	if gotRules[len(gotRules)-1] != "Match,,Main" {
+		t.Errorf("last rule = %q, want Match,,Main", gotRules[len(gotRules)-1])
+	}
+
+	for _, pd := range cfg.Providers {
+		if err := pd.Initial(); err != nil {
+			t.Fatalf("provider %s Initial = %v", pd.Name(), err)
+		}
+		if closer, ok := pd.(interface{ Close() error }); ok {
+			t.Cleanup(func() { _ = closer.Close() })
+		}
+	}
+
+	for _, name := range []string{"AI-Antigravity", "AI-Gemini", "AI-OpenAI"} {
+		groupProxy := cfg.Proxies[name]
+		if groupProxy == nil {
+			t.Fatalf("missing injected group %s", name)
+		}
+		if groupProxy.Type() != constant.Selector {
+			t.Errorf("%s type = %v, want Selector", name, groupProxy.Type())
+		}
+		// Cold-start default selection must seamlessly follow Main.
+		if got := groupProxy.Unwrap(nil, false).Name(); got != "Main" {
+			t.Errorf("%s cold-start selection = %q, want Main", name, got)
+		}
+		selector, ok := adapterAs[*outboundgroup.Selector](groupProxy)
+		if !ok {
+			t.Fatalf("%s is not a Selector", name)
+		}
+		if selector.Now() != "Main" {
+			t.Errorf("%s Now() = %q, want Main", name, selector.Now())
+		}
+		members := map[string]bool{}
+		var memberNames []string
+		for _, member := range selector.GetProxies(false) {
+			members[member.Name()] = true
+			memberNames = append(memberNames, member.Name())
+		}
+		for _, wantMember := range []string{"Main", "DIRECT", "top-us", "provider-jp"} {
+			if !members[wantMember] {
+				t.Errorf("%s missing expected member %q (all=%v)", name, wantMember, memberNames)
+			}
+		}
+	}
+}
+
+func TestLoadConfigWithBasePreservesRejectFallbackForAiGroups(t *testing.T) {
+	const profile = `mixed-port: 7000
+proxies:
+  - {name: top-us, type: socks5, server: 127.0.0.1, port: 1080}
+proxy-groups:
+  - {name: Main, type: select, proxies: [top-us]}
+rules:
+  - MATCH,Main
+`
+	path := writeBaseProfile(t, profile)
+	base, err := handleGetProfileBase(PathParams{Path: path})
+	if err != nil {
+		t.Fatalf("handleGetProfileBase = %v", err)
+	}
+	overlay := overlayOf(t, base, []string{"DOMAIN-SUFFIX,openai.com,AI-OpenAI"}, map[string]any{
+		"proxy-groups": []map[string]any{
+			{"name": "AI-OpenAI", "type": "select", "include-all": true, "proxies": []string{"REJECT"}},
+		},
+	})
+	configPath := filepath.Join(t.TempDir(), "config.yaml")
+
+	cfg, err := loadConfigWithBase(&SetupBase{Path: path, Overlay: overlay}, configPath)
+	if err != nil {
+		t.Fatalf("loadConfigWithBase = %v", err)
+	}
+	groupProxy := cfg.Proxies["AI-OpenAI"]
+	selector, ok := adapterAs[*outboundgroup.Selector](groupProxy)
+	if !ok {
+		t.Fatalf("AI-OpenAI is not a Selector")
+	}
+	if selector.Now() != "Main" {
+		t.Errorf("AI-OpenAI cold-start Now() = %q, want Main", selector.Now())
+	}
+	members := map[string]bool{}
+	for _, member := range selector.GetProxies(false) {
+		members[member.Name()] = true
+	}
+	if !members["Main"] || !members["REJECT"] || !members["top-us"] {
+		t.Errorf("AI-OpenAI members = %v, want Main, REJECT, top-us", members)
+	}
+	if members["DIRECT"] {
+		t.Errorf("AI-OpenAI must not include DIRECT fallback to avoid IP leak")
 	}
 }

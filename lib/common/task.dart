@@ -69,6 +69,8 @@ Future<List<Group>> buildGroups(ComputeGroupsState state) async {
     groups: groups,
     sortType: sortType,
     delayMap: delayMap,
+    purityScoreMap: state.purityScoreMap,
+    purityMap: state.purityMap,
     selectedMap: selectedMap,
     defaultTestUrl: defaultTestUrl,
   );
@@ -417,6 +419,13 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
         .map((item) => item.definition)
         .toList();
   }
+  if (data.aiDualTrackEnabled) {
+    rawConfig['proxy-groups'] = prependAiDualTrackProxyGroups(
+      rawConfig['proxy-groups'] is List
+          ? rawConfig['proxy-groups'] as List<dynamic>
+          : null,
+    );
+  }
   final mitmRules = mitm.exits.isEmpty
       ? mitm.rules
       : mitmRulesWithExits(
@@ -428,7 +437,11 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
             fallback: data.defaultExitTarget ?? lastMatchTarget(rules),
           ),
         );
-  rawConfig['rules'] = [...mitmRules, ...rules];
+  rawConfig['rules'] = [
+    if (data.aiDualTrackEnabled) ...aiDualTrackRules,
+    ...mitmRules,
+    ...rules,
+  ];
   final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
   return (yaml: yaml, md5: yaml.toMd5(), counts: configCountsOf(rawConfig));
 }

@@ -139,7 +139,7 @@ void main() {
       await tester.pump();
     }
     expect(_isTextFieldFocused(), isTrue);
-    expect(find.byTooltip('Save'), findsOneWidget);
+    expect(find.byTooltip(currentAppLocalizations.save), findsOneWidget);
   });
 
   testWidgets(
@@ -189,12 +189,37 @@ void main() {
     await tester.enterText(interval, '');
     await tester.tap(find.byType(Switch));
     await tester.pump();
-    await tester.tap(find.byTooltip('Save'));
+    await tester.tap(find.byTooltip(currentAppLocalizations.save));
     await tester.pump();
 
     expect(tester.takeException(), isNull);
     final saved = globalState.container.read(profilesProvider).single;
     expect(saved.autoUpdate, isFalse);
     expect(saved.autoUpdateDuration, profile.autoUpdateDuration);
+  });
+
+  testWidgets('saving trims and persists hover text without remote update', (
+    tester,
+  ) async {
+    final profile = _urlProfile().copyWith(hoverText: '旧备注');
+    await pumpEditProfile(
+      tester,
+      profile: profile,
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles([profile])),
+      ],
+    );
+    final hoverField = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.controller?.text == '旧备注',
+    );
+    expect(hoverField, findsOneWidget);
+
+    await tester.enterText(hoverField, '  晚高峰较稳，机房IP  ');
+    await tester.tap(find.byTooltip(currentAppLocalizations.save));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final saved = globalState.container.read(profilesProvider).single;
+    expect(saved.hoverText, '晚高峰较稳，机房IP');
   });
 }

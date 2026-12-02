@@ -60,7 +60,10 @@ class MemorySnapshot {
 
 typedef MemoryReader = Future<MemorySnapshot> Function();
 
-Future<MemorySnapshot?> _readMemory(WidgetRef ref, MemoryReader? reader) async {
+Future<MemorySnapshot?> readMemorySnapshot(
+  WidgetRef ref,
+  MemoryReader? reader,
+) async {
   try {
     return reader != null ? await reader() : await _readSnapshot(ref);
   } catch (error) {
@@ -115,7 +118,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    final memory = await _readMemory(ref, widget.memoryReader);
+    final memory = await readMemorySnapshot(ref, widget.memoryReader);
     if (memory == null || !isCurrent()) {
       return;
     }
@@ -281,7 +284,7 @@ class MemoryDetailSheet extends ConsumerStatefulWidget {
   const MemoryDetailSheet({
     super.key,
     required this.initial,
-    @visibleForTesting this.memoryReader,
+    this.memoryReader,
   });
 
   final MemorySnapshot initial;
@@ -303,7 +306,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    final memory = await _readMemory(ref, widget.memoryReader);
+    final memory = await readMemorySnapshot(ref, widget.memoryReader);
     if (memory == null || !isCurrent()) {
       return;
     }
@@ -317,7 +320,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     if (!mounted) {
       return 0;
     }
-    final memory = await _readMemory(ref, widget.memoryReader);
+    final memory = await readMemorySnapshot(ref, widget.memoryReader);
     if (memory == null || !mounted) {
       return 0;
     }

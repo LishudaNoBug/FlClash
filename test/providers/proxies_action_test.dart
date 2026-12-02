@@ -13,6 +13,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/proxy_group_prefs.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/widgets.dart';
@@ -216,11 +217,12 @@ void main() {
       when(
         () => core.changeProxy(any()),
       ).thenAnswer((_) async => const ChangeProxyResult(changed: true));
-      when(core.closeConnections).thenAnswer((_) async => true);
-      when(core.resetConnections).thenAnswer((_) async => true);
+      when(() => core.closeGroupConnections(any())).thenAnswer((_) async {});
+      when(core.closeConnections).thenAnswer((_) async {});
+      when(core.resetConnections).thenAnswer((_) async {});
     });
 
-    test('closes connections when enabled', () async {
+    test('closes only the switched group connections when enabled', () async {
       final container = runningContainer();
       container.read(appSettingProvider.notifier).value = const AppSettingProps(
         closeConnections: true,
@@ -235,7 +237,8 @@ void main() {
           const ChangeProxyParams(groupName: 'Proxy', proxyName: 'HK-01'),
         ),
       ).called(1);
-      verify(core.closeConnections).called(1);
+      verify(() => core.closeGroupConnections('Proxy')).called(1);
+      verifyNever(core.closeConnections);
       verifyNever(core.resetConnections);
     });
 
@@ -250,11 +253,12 @@ void main() {
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
       verify(core.resetConnections).called(1);
+      verifyNever(() => core.closeGroupConnections(any()));
       verifyNever(core.closeConnections);
     });
 
     test('a failing connection reset does not fail the switch', () async {
-      when(core.closeConnections).thenThrow(
+      when(() => core.closeGroupConnections(any())).thenThrow(
         const CoreMethodException(
           code: 'transport_disconnected',
           message: 'Core RPC client is closed',
@@ -269,7 +273,7 @@ void main() {
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
-      verify(core.closeConnections).called(1);
+      verify(() => core.closeGroupConnections('Proxy')).called(1);
       expect(container.read(currentProfileProvider)?.selectedMap, {
         'Proxy': 'HK-01',
       });
@@ -284,6 +288,7 @@ void main() {
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
+      verifyNever(() => core.closeGroupConnections(any()));
       verifyNever(core.closeConnections);
       verifyNever(core.resetConnections);
     });
@@ -300,6 +305,7 @@ void main() {
           container,
         ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
+        verifyNever(() => core.closeGroupConnections(any()));
         verifyNever(core.closeConnections);
         verifyNever(core.resetConnections);
         expect(container.read(routeTrackerProvider).picks, 0);
@@ -316,6 +322,7 @@ void main() {
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
+      verifyNever(() => core.closeGroupConnections(any()));
       verifyNever(core.closeConnections);
       expect(container.read(currentProfileProvider)?.selectedMap, {
         'Proxy': 'HK-00',
@@ -618,9 +625,11 @@ void main() {
             .read(delayDataSourceProvider.notifier)
             .setDelay(const Delay(url: _testUrl, name: 'HK-02', value: -1));
         container
-            .read(proxiesStyleSettingProvider.notifier)
-            .update((state) => state.copyWith(hideTimeoutProxies: true));
-        container.read(queryProvider(QueryTag.proxies).notifier).value = 'HK';
+            .read(proxyGroupPrefsProvider.notifier)
+            .toggleHideTimeout(null, 'Proxy');
+        container
+            .read(groupSearchProvider.notifier)
+            .setQuery(null, 'Proxy', 'HK');
 
         await actionOf(container).delayTestPageGroup('Proxy');
 

@@ -8,19 +8,13 @@ import 'package:yaml/yaml.dart';
 
 import 'src/package/android.dart';
 import 'src/package/context.dart';
-import 'src/package/linux.dart';
-import 'src/package/macos.dart';
 import 'src/package/manifest.dart';
-import 'src/package/release_contract.dart';
 import 'src/package/steps.dart';
-import 'src/package/tools.dart';
 import 'src/package/version.dart';
 import 'src/package/windows.dart';
 
 const defaultTargets = <ReleaseOs, List<String>>{
   ReleaseOs.android: ['apk'],
-  ReleaseOs.linux: ['deb', 'appimage', 'rpm'],
-  ReleaseOs.macos: ['dmg'],
   ReleaseOs.windows: ['exe', 'zip'],
 };
 
@@ -34,7 +28,7 @@ ArgParser createPackageArgParser() {
     )
     ..addMultiOption(
       'targets',
-      valueHelp: 'exe,zip,dmg,deb,rpm,appimage,apk',
+      valueHelp: 'exe,zip,apk',
       help: 'Package formats (default: every format of the platform).',
     )
     ..addMultiOption(
@@ -65,16 +59,13 @@ void _usage(ArgParser parser) {
   stderr
     ..writeln('Usage: dart tool/package.dart [platform] [options]')
     ..writeln('       dart tool/package.dart merge <dir>... [--out dist]')
-    ..writeln('       dart tool/package.dart check <dir>')
     ..writeln()
-    ..writeln('Platform: the host platform (default) or android.')
+    ..writeln('Platform: windows (default) or android.')
     ..writeln(parser.usage);
 }
 
 ReleaseOs? hostOs() {
   return switch (Platform.operatingSystem) {
-    'linux' => ReleaseOs.linux,
-    'macos' => ReleaseOs.macos,
     'windows' => ReleaseOs.windows,
     _ => null,
   };
@@ -164,9 +155,6 @@ List<Step> planBuild(
         context.path('env.json'),
       ).writeAsStringSync(jsonEncode({'APP_ENV': env}));
     }),
-    Task('install the packaging tools ${context.os.name} is missing', () {
-      return ensurePackagingTools(context.os, context.arch);
-    }),
     Task('create ${context.outputDirectory}', () async {
       Directory(context.outputDirectory).createSync(recursive: true);
     }),
@@ -207,10 +195,6 @@ TargetPlan planTarget(
 }) {
   return switch ((context.os, target)) {
     (ReleaseOs.android, 'apk') => planApk(context, androidArches),
-    (ReleaseOs.linux, 'deb') => planDeb(context),
-    (ReleaseOs.linux, 'rpm') => planRpm(context),
-    (ReleaseOs.linux, 'appimage') => planAppImage(context),
-    (ReleaseOs.macos, 'dmg') => planDmg(context),
     (ReleaseOs.windows, 'exe') => planExe(context),
     (ReleaseOs.windows, 'zip') => planZip(context),
     _ => throw PackageError('${context.os.name} has no $target target'),
@@ -226,7 +210,9 @@ Future<int> _package(ArgResults results) async {
       ? host
       : ReleaseOs.values.asNameMap()[results.rest.first];
   final dryRun = results['dry-run'] as bool;
-  if (os == null || (os != host && os != ReleaseOs.android && !dryRun)) {
+  if (os == null ||
+      !defaultTargets.containsKey(os) ||
+      (os != host && os != ReleaseOs.android && !dryRun)) {
     throw PackageError(
       'cannot package "${results.rest.first}" on ${host.name}; '
       'allowed: ${host.name}, android',
@@ -345,35 +331,11 @@ Future<int> _merge(List<String> arguments) async {
   return 0;
 }
 
-int _check(List<String> arguments) {
-  if (arguments.length != 1) {
-    throw const PackageError('check takes one merged directory');
-  }
-  final failures = releaseContractFailures(
-    Directory.current.path,
-    arguments.single,
-  );
-  for (final failure in failures) {
-    stderr.writeln(failure);
-  }
-  if (failures.isNotEmpty) {
-    throw PackageError(
-      '${arguments.single} lacks ${failures.length} file(s) the site, '
-      'release notes, Homebrew cask or in-app updater look up by name',
-    );
-  }
-  stdout.writeln('${arguments.single} serves every name it is looked up by');
-  return 0;
-}
-
 Future<void> main(List<String> arguments) async {
   final parser = createPackageArgParser();
   try {
     if (arguments.firstOrNull == 'merge') {
       exit(await _merge(arguments.skip(1).toList()));
-    }
-    if (arguments.firstOrNull == 'check') {
-      exit(_check(arguments.skip(1).toList()));
     }
     final results = parser.parse(arguments);
     if (results['help'] as bool) {

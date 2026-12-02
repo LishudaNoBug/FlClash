@@ -36,6 +36,17 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _hoverTextMeta = const VerificationMeta(
+    'hoverText',
+  );
+  @override
+  late final GeneratedColumn<String> hoverText = GeneratedColumn<String>(
+    'hover_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _currentGroupNameMeta = const VerificationMeta(
     'currentGroupName',
   );
@@ -196,6 +207,7 @@ class $ProfilesTable extends Profiles
     id,
     type,
     label,
+    hoverText,
     currentGroupName,
     url,
     ageSecretKey,
@@ -234,6 +246,12 @@ class $ProfilesTable extends Profiles
       );
     } else if (isInserting) {
       context.missing(_labelMeta);
+    }
+    if (data.containsKey('hover_text')) {
+      context.handle(
+        _hoverTextMeta,
+        hoverText.isAcceptableOrUnknown(data['hover_text']!, _hoverTextMeta),
+      );
     }
     if (data.containsKey('current_group_name')) {
       context.handle(
@@ -341,6 +359,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.string,
         data['${effectivePrefix}label'],
       )!,
+      hoverText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hover_text'],
+      ),
       currentGroupName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}current_group_name'],
@@ -439,6 +461,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final int id;
   final ProfileType type;
   final String label;
+  final String? hoverText;
   final String? currentGroupName;
   final String url;
   final String? ageSecretKey;
@@ -462,6 +485,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     required this.id,
     required this.type,
     required this.label,
+    this.hoverText,
     this.currentGroupName,
     required this.url,
     this.ageSecretKey,
@@ -486,6 +510,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       map['type'] = Variable<String>($ProfilesTable.$convertertype.toSql(type));
     }
     map['label'] = Variable<String>(label);
+    if (!nullToAbsent || hoverText != null) {
+      map['hover_text'] = Variable<String>(hoverText);
+    }
     if (!nullToAbsent || currentGroupName != null) {
       map['current_group_name'] = Variable<String>(currentGroupName);
     }
@@ -543,6 +570,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       id: Value(id),
       type: Value(type),
       label: Value(label),
+      hoverText: hoverText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hoverText),
       currentGroupName: currentGroupName == null && nullToAbsent
           ? const Value.absent()
           : Value(currentGroupName),
@@ -590,6 +620,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         serializer.fromJson<String>(json['type']),
       ),
       label: serializer.fromJson<String>(json['label']),
+      hoverText: serializer.fromJson<String?>(json['hoverText']),
       currentGroupName: serializer.fromJson<String?>(json['currentGroupName']),
       url: serializer.fromJson<String>(json['url']),
       ageSecretKey: serializer.fromJson<String?>(json['ageSecretKey']),
@@ -624,6 +655,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         $ProfilesTable.$convertertype.toJson(type),
       ),
       'label': serializer.toJson<String>(label),
+      'hoverText': serializer.toJson<String?>(hoverText),
       'currentGroupName': serializer.toJson<String?>(currentGroupName),
       'url': serializer.toJson<String>(url),
       'ageSecretKey': serializer.toJson<String?>(ageSecretKey),
@@ -650,6 +682,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     int? id,
     ProfileType? type,
     String? label,
+    Value<String?> hoverText = const Value.absent(),
     Value<String?> currentGroupName = const Value.absent(),
     String? url,
     Value<String?> ageSecretKey = const Value.absent(),
@@ -669,6 +702,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     id: id ?? this.id,
     type: type ?? this.type,
     label: label ?? this.label,
+    hoverText: hoverText.present ? hoverText.value : this.hoverText,
     currentGroupName: currentGroupName.present
         ? currentGroupName.value
         : this.currentGroupName,
@@ -697,6 +731,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       id: data.id.present ? data.id.value : this.id,
       type: data.type.present ? data.type.value : this.type,
       label: data.label.present ? data.label.value : this.label,
+      hoverText: data.hoverText.present ? data.hoverText.value : this.hoverText,
       currentGroupName: data.currentGroupName.present
           ? data.currentGroupName.value
           : this.currentGroupName,
@@ -741,6 +776,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('id: $id, ')
           ..write('type: $type, ')
           ..write('label: $label, ')
+          ..write('hoverText: $hoverText, ')
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('ageSecretKey: $ageSecretKey, ')
@@ -765,6 +801,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     id,
     type,
     label,
+    hoverText,
     currentGroupName,
     url,
     ageSecretKey,
@@ -788,6 +825,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.id == this.id &&
           other.type == this.type &&
           other.label == this.label &&
+          other.hoverText == this.hoverText &&
           other.currentGroupName == this.currentGroupName &&
           other.url == this.url &&
           other.ageSecretKey == this.ageSecretKey &&
@@ -809,6 +847,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<int> id;
   final Value<ProfileType> type;
   final Value<String> label;
+  final Value<String?> hoverText;
   final Value<String?> currentGroupName;
   final Value<String> url;
   final Value<String?> ageSecretKey;
@@ -828,6 +867,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.id = const Value.absent(),
     this.type = const Value.absent(),
     this.label = const Value.absent(),
+    this.hoverText = const Value.absent(),
     this.currentGroupName = const Value.absent(),
     this.url = const Value.absent(),
     this.ageSecretKey = const Value.absent(),
@@ -848,6 +888,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.id = const Value.absent(),
     required ProfileType type,
     required String label,
+    this.hoverText = const Value.absent(),
     this.currentGroupName = const Value.absent(),
     required String url,
     this.ageSecretKey = const Value.absent(),
@@ -875,6 +916,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<int>? id,
     Expression<String>? type,
     Expression<String>? label,
+    Expression<String>? hoverText,
     Expression<String>? currentGroupName,
     Expression<String>? url,
     Expression<String>? ageSecretKey,
@@ -895,6 +937,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (id != null) 'id': id,
       if (type != null) 'type': type,
       if (label != null) 'label': label,
+      if (hoverText != null) 'hover_text': hoverText,
       if (currentGroupName != null) 'current_group_name': currentGroupName,
       if (url != null) 'url': url,
       if (ageSecretKey != null) 'age_secret_key': ageSecretKey,
@@ -918,6 +961,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<int>? id,
     Value<ProfileType>? type,
     Value<String>? label,
+    Value<String?>? hoverText,
     Value<String?>? currentGroupName,
     Value<String>? url,
     Value<String?>? ageSecretKey,
@@ -938,6 +982,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       id: id ?? this.id,
       type: type ?? this.type,
       label: label ?? this.label,
+      hoverText: hoverText ?? this.hoverText,
       currentGroupName: currentGroupName ?? this.currentGroupName,
       url: url ?? this.url,
       ageSecretKey: ageSecretKey ?? this.ageSecretKey,
@@ -970,6 +1015,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     }
     if (label.present) {
       map['label'] = Variable<String>(label.value);
+    }
+    if (hoverText.present) {
+      map['hover_text'] = Variable<String>(hoverText.value);
     }
     if (currentGroupName.present) {
       map['current_group_name'] = Variable<String>(currentGroupName.value);
@@ -1037,6 +1085,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('id: $id, ')
           ..write('type: $type, ')
           ..write('label: $label, ')
+          ..write('hoverText: $hoverText, ')
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('ageSecretKey: $ageSecretKey, ')
@@ -4703,6 +4752,326 @@ class IpQualitiesCompanion extends UpdateCompanion<IpQualityRecord> {
   }
 }
 
+class $ProxyPuritiesTable extends ProxyPurities
+    with TableInfo<$ProxyPuritiesTable, ProxyPurityRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProxyPuritiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _proxyNameMeta = const VerificationMeta(
+    'proxyName',
+  );
+  @override
+  late final GeneratedColumn<String> proxyName = GeneratedColumn<String>(
+    'proxy_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ProxyPurity, String> purity =
+      GeneratedColumn<String>(
+        'purity',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ProxyPurity>($ProxyPuritiesTable.$converterpurity);
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta(
+    'checkedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkedAt = GeneratedColumn<DateTime>(
+    'checked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    profileId,
+    proxyName,
+    purity,
+    checkedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'proxy_purities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProxyPurityRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    }
+    if (data.containsKey('proxy_name')) {
+      context.handle(
+        _proxyNameMeta,
+        proxyName.isAcceptableOrUnknown(data['proxy_name']!, _proxyNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proxyNameMeta);
+    }
+    if (data.containsKey('checked_at')) {
+      context.handle(
+        _checkedAtMeta,
+        checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_checkedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId, proxyName};
+  @override
+  ProxyPurityRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProxyPurityRecord(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      proxyName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}proxy_name'],
+      )!,
+      purity: $ProxyPuritiesTable.$converterpurity.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}purity'],
+        )!,
+      ),
+      checkedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}checked_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProxyPuritiesTable createAlias(String alias) {
+    return $ProxyPuritiesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<ProxyPurity, String> $converterpurity =
+      const ProxyPurityConverter();
+}
+
+class ProxyPurityRecord extends DataClass
+    implements Insertable<ProxyPurityRecord> {
+  final int profileId;
+  final String proxyName;
+  final ProxyPurity purity;
+  final DateTime checkedAt;
+  const ProxyPurityRecord({
+    required this.profileId,
+    required this.proxyName,
+    required this.purity,
+    required this.checkedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<int>(profileId);
+    map['proxy_name'] = Variable<String>(proxyName);
+    {
+      map['purity'] = Variable<String>(
+        $ProxyPuritiesTable.$converterpurity.toSql(purity),
+      );
+    }
+    map['checked_at'] = Variable<DateTime>(checkedAt);
+    return map;
+  }
+
+  ProxyPuritiesCompanion toCompanion(bool nullToAbsent) {
+    return ProxyPuritiesCompanion(
+      profileId: Value(profileId),
+      proxyName: Value(proxyName),
+      purity: Value(purity),
+      checkedAt: Value(checkedAt),
+    );
+  }
+
+  factory ProxyPurityRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProxyPurityRecord(
+      profileId: serializer.fromJson<int>(json['profileId']),
+      proxyName: serializer.fromJson<String>(json['proxyName']),
+      purity: serializer.fromJson<ProxyPurity>(json['purity']),
+      checkedAt: serializer.fromJson<DateTime>(json['checkedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<int>(profileId),
+      'proxyName': serializer.toJson<String>(proxyName),
+      'purity': serializer.toJson<ProxyPurity>(purity),
+      'checkedAt': serializer.toJson<DateTime>(checkedAt),
+    };
+  }
+
+  ProxyPurityRecord copyWith({
+    int? profileId,
+    String? proxyName,
+    ProxyPurity? purity,
+    DateTime? checkedAt,
+  }) => ProxyPurityRecord(
+    profileId: profileId ?? this.profileId,
+    proxyName: proxyName ?? this.proxyName,
+    purity: purity ?? this.purity,
+    checkedAt: checkedAt ?? this.checkedAt,
+  );
+  ProxyPurityRecord copyWithCompanion(ProxyPuritiesCompanion data) {
+    return ProxyPurityRecord(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      proxyName: data.proxyName.present ? data.proxyName.value : this.proxyName,
+      purity: data.purity.present ? data.purity.value : this.purity,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProxyPurityRecord(')
+          ..write('profileId: $profileId, ')
+          ..write('proxyName: $proxyName, ')
+          ..write('purity: $purity, ')
+          ..write('checkedAt: $checkedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(profileId, proxyName, purity, checkedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProxyPurityRecord &&
+          other.profileId == this.profileId &&
+          other.proxyName == this.proxyName &&
+          other.purity == this.purity &&
+          other.checkedAt == this.checkedAt);
+}
+
+class ProxyPuritiesCompanion extends UpdateCompanion<ProxyPurityRecord> {
+  final Value<int> profileId;
+  final Value<String> proxyName;
+  final Value<ProxyPurity> purity;
+  final Value<DateTime> checkedAt;
+  final Value<int> rowid;
+  const ProxyPuritiesCompanion({
+    this.profileId = const Value.absent(),
+    this.proxyName = const Value.absent(),
+    this.purity = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProxyPuritiesCompanion.insert({
+    this.profileId = const Value.absent(),
+    required String proxyName,
+    required ProxyPurity purity,
+    required DateTime checkedAt,
+    this.rowid = const Value.absent(),
+  }) : proxyName = Value(proxyName),
+       purity = Value(purity),
+       checkedAt = Value(checkedAt);
+  static Insertable<ProxyPurityRecord> custom({
+    Expression<int>? profileId,
+    Expression<String>? proxyName,
+    Expression<String>? purity,
+    Expression<DateTime>? checkedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (proxyName != null) 'proxy_name': proxyName,
+      if (purity != null) 'purity': purity,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProxyPuritiesCompanion copyWith({
+    Value<int>? profileId,
+    Value<String>? proxyName,
+    Value<ProxyPurity>? purity,
+    Value<DateTime>? checkedAt,
+    Value<int>? rowid,
+  }) {
+    return ProxyPuritiesCompanion(
+      profileId: profileId ?? this.profileId,
+      proxyName: proxyName ?? this.proxyName,
+      purity: purity ?? this.purity,
+      checkedAt: checkedAt ?? this.checkedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (proxyName.present) {
+      map['proxy_name'] = Variable<String>(proxyName.value);
+    }
+    if (purity.present) {
+      map['purity'] = Variable<String>(
+        $ProxyPuritiesTable.$converterpurity.toSql(purity.value),
+      );
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<DateTime>(checkedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProxyPuritiesCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('proxyName: $proxyName, ')
+          ..write('purity: $purity, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MitmModulesTable extends MitmModules
     with TableInfo<$MitmModulesTable, RawMitmModule> {
   @override
@@ -5453,6 +5822,632 @@ class MitmModulesCompanion extends UpdateCompanion<RawMitmModule> {
   }
 }
 
+class $DailyTrafficsTable extends DailyTraffics
+    with TableInfo<$DailyTrafficsTable, DailyTrafficRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyTrafficsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadMeta = const VerificationMeta('upload');
+  @override
+  late final GeneratedColumn<int> upload = GeneratedColumn<int>(
+    'upload',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _downloadMeta = const VerificationMeta(
+    'download',
+  );
+  @override
+  late final GeneratedColumn<int> download = GeneratedColumn<int>(
+    'download',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, upload, download];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_traffics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyTrafficRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('upload')) {
+      context.handle(
+        _uploadMeta,
+        upload.isAcceptableOrUnknown(data['upload']!, _uploadMeta),
+      );
+    }
+    if (data.containsKey('download')) {
+      context.handle(
+        _downloadMeta,
+        download.isAcceptableOrUnknown(data['download']!, _downloadMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  DailyTrafficRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyTrafficRecord(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      upload: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload'],
+      )!,
+      download: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}download'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyTrafficsTable createAlias(String alias) {
+    return $DailyTrafficsTable(attachedDatabase, alias);
+  }
+}
+
+class DailyTrafficRecord extends DataClass
+    implements Insertable<DailyTrafficRecord> {
+  final String day;
+  final int upload;
+  final int download;
+  const DailyTrafficRecord({
+    required this.day,
+    required this.upload,
+    required this.download,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['upload'] = Variable<int>(upload);
+    map['download'] = Variable<int>(download);
+    return map;
+  }
+
+  DailyTrafficsCompanion toCompanion(bool nullToAbsent) {
+    return DailyTrafficsCompanion(
+      day: Value(day),
+      upload: Value(upload),
+      download: Value(download),
+    );
+  }
+
+  factory DailyTrafficRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyTrafficRecord(
+      day: serializer.fromJson<String>(json['day']),
+      upload: serializer.fromJson<int>(json['upload']),
+      download: serializer.fromJson<int>(json['download']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'upload': serializer.toJson<int>(upload),
+      'download': serializer.toJson<int>(download),
+    };
+  }
+
+  DailyTrafficRecord copyWith({String? day, int? upload, int? download}) =>
+      DailyTrafficRecord(
+        day: day ?? this.day,
+        upload: upload ?? this.upload,
+        download: download ?? this.download,
+      );
+  DailyTrafficRecord copyWithCompanion(DailyTrafficsCompanion data) {
+    return DailyTrafficRecord(
+      day: data.day.present ? data.day.value : this.day,
+      upload: data.upload.present ? data.upload.value : this.upload,
+      download: data.download.present ? data.download.value : this.download,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyTrafficRecord(')
+          ..write('day: $day, ')
+          ..write('upload: $upload, ')
+          ..write('download: $download')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, upload, download);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyTrafficRecord &&
+          other.day == this.day &&
+          other.upload == this.upload &&
+          other.download == this.download);
+}
+
+class DailyTrafficsCompanion extends UpdateCompanion<DailyTrafficRecord> {
+  final Value<String> day;
+  final Value<int> upload;
+  final Value<int> download;
+  final Value<int> rowid;
+  const DailyTrafficsCompanion({
+    this.day = const Value.absent(),
+    this.upload = const Value.absent(),
+    this.download = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyTrafficsCompanion.insert({
+    required String day,
+    this.upload = const Value.absent(),
+    this.download = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day);
+  static Insertable<DailyTrafficRecord> custom({
+    Expression<String>? day,
+    Expression<int>? upload,
+    Expression<int>? download,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (upload != null) 'upload': upload,
+      if (download != null) 'download': download,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyTrafficsCompanion copyWith({
+    Value<String>? day,
+    Value<int>? upload,
+    Value<int>? download,
+    Value<int>? rowid,
+  }) {
+    return DailyTrafficsCompanion(
+      day: day ?? this.day,
+      upload: upload ?? this.upload,
+      download: download ?? this.download,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (upload.present) {
+      map['upload'] = Variable<int>(upload.value);
+    }
+    if (download.present) {
+      map['download'] = Variable<int>(download.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyTrafficsCompanion(')
+          ..write('day: $day, ')
+          ..write('upload: $upload, ')
+          ..write('download: $download, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyDomainTrafficsTable extends DailyDomainTraffics
+    with TableInfo<$DailyDomainTrafficsTable, DailyDomainTrafficRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyDomainTrafficsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hostMeta = const VerificationMeta('host');
+  @override
+  late final GeneratedColumn<String> host = GeneratedColumn<String>(
+    'host',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadMeta = const VerificationMeta('upload');
+  @override
+  late final GeneratedColumn<int> upload = GeneratedColumn<int>(
+    'upload',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _downloadMeta = const VerificationMeta(
+    'download',
+  );
+  @override
+  late final GeneratedColumn<int> download = GeneratedColumn<int>(
+    'download',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _connectionsMeta = const VerificationMeta(
+    'connections',
+  );
+  @override
+  late final GeneratedColumn<int> connections = GeneratedColumn<int>(
+    'connections',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    day,
+    host,
+    upload,
+    download,
+    connections,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_domain_traffics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyDomainTrafficRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('host')) {
+      context.handle(
+        _hostMeta,
+        host.isAcceptableOrUnknown(data['host']!, _hostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hostMeta);
+    }
+    if (data.containsKey('upload')) {
+      context.handle(
+        _uploadMeta,
+        upload.isAcceptableOrUnknown(data['upload']!, _uploadMeta),
+      );
+    }
+    if (data.containsKey('download')) {
+      context.handle(
+        _downloadMeta,
+        download.isAcceptableOrUnknown(data['download']!, _downloadMeta),
+      );
+    }
+    if (data.containsKey('connections')) {
+      context.handle(
+        _connectionsMeta,
+        connections.isAcceptableOrUnknown(
+          data['connections']!,
+          _connectionsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day, host};
+  @override
+  DailyDomainTrafficRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyDomainTrafficRecord(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      host: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host'],
+      )!,
+      upload: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upload'],
+      )!,
+      download: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}download'],
+      )!,
+      connections: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}connections'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyDomainTrafficsTable createAlias(String alias) {
+    return $DailyDomainTrafficsTable(attachedDatabase, alias);
+  }
+}
+
+class DailyDomainTrafficRecord extends DataClass
+    implements Insertable<DailyDomainTrafficRecord> {
+  final String day;
+  final String host;
+  final int upload;
+  final int download;
+  final int connections;
+  const DailyDomainTrafficRecord({
+    required this.day,
+    required this.host,
+    required this.upload,
+    required this.download,
+    required this.connections,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['host'] = Variable<String>(host);
+    map['upload'] = Variable<int>(upload);
+    map['download'] = Variable<int>(download);
+    map['connections'] = Variable<int>(connections);
+    return map;
+  }
+
+  DailyDomainTrafficsCompanion toCompanion(bool nullToAbsent) {
+    return DailyDomainTrafficsCompanion(
+      day: Value(day),
+      host: Value(host),
+      upload: Value(upload),
+      download: Value(download),
+      connections: Value(connections),
+    );
+  }
+
+  factory DailyDomainTrafficRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyDomainTrafficRecord(
+      day: serializer.fromJson<String>(json['day']),
+      host: serializer.fromJson<String>(json['host']),
+      upload: serializer.fromJson<int>(json['upload']),
+      download: serializer.fromJson<int>(json['download']),
+      connections: serializer.fromJson<int>(json['connections']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'host': serializer.toJson<String>(host),
+      'upload': serializer.toJson<int>(upload),
+      'download': serializer.toJson<int>(download),
+      'connections': serializer.toJson<int>(connections),
+    };
+  }
+
+  DailyDomainTrafficRecord copyWith({
+    String? day,
+    String? host,
+    int? upload,
+    int? download,
+    int? connections,
+  }) => DailyDomainTrafficRecord(
+    day: day ?? this.day,
+    host: host ?? this.host,
+    upload: upload ?? this.upload,
+    download: download ?? this.download,
+    connections: connections ?? this.connections,
+  );
+  DailyDomainTrafficRecord copyWithCompanion(
+    DailyDomainTrafficsCompanion data,
+  ) {
+    return DailyDomainTrafficRecord(
+      day: data.day.present ? data.day.value : this.day,
+      host: data.host.present ? data.host.value : this.host,
+      upload: data.upload.present ? data.upload.value : this.upload,
+      download: data.download.present ? data.download.value : this.download,
+      connections: data.connections.present
+          ? data.connections.value
+          : this.connections,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyDomainTrafficRecord(')
+          ..write('day: $day, ')
+          ..write('host: $host, ')
+          ..write('upload: $upload, ')
+          ..write('download: $download, ')
+          ..write('connections: $connections')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, host, upload, download, connections);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyDomainTrafficRecord &&
+          other.day == this.day &&
+          other.host == this.host &&
+          other.upload == this.upload &&
+          other.download == this.download &&
+          other.connections == this.connections);
+}
+
+class DailyDomainTrafficsCompanion
+    extends UpdateCompanion<DailyDomainTrafficRecord> {
+  final Value<String> day;
+  final Value<String> host;
+  final Value<int> upload;
+  final Value<int> download;
+  final Value<int> connections;
+  final Value<int> rowid;
+  const DailyDomainTrafficsCompanion({
+    this.day = const Value.absent(),
+    this.host = const Value.absent(),
+    this.upload = const Value.absent(),
+    this.download = const Value.absent(),
+    this.connections = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyDomainTrafficsCompanion.insert({
+    required String day,
+    required String host,
+    this.upload = const Value.absent(),
+    this.download = const Value.absent(),
+    this.connections = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day),
+       host = Value(host);
+  static Insertable<DailyDomainTrafficRecord> custom({
+    Expression<String>? day,
+    Expression<String>? host,
+    Expression<int>? upload,
+    Expression<int>? download,
+    Expression<int>? connections,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (host != null) 'host': host,
+      if (upload != null) 'upload': upload,
+      if (download != null) 'download': download,
+      if (connections != null) 'connections': connections,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyDomainTrafficsCompanion copyWith({
+    Value<String>? day,
+    Value<String>? host,
+    Value<int>? upload,
+    Value<int>? download,
+    Value<int>? connections,
+    Value<int>? rowid,
+  }) {
+    return DailyDomainTrafficsCompanion(
+      day: day ?? this.day,
+      host: host ?? this.host,
+      upload: upload ?? this.upload,
+      download: download ?? this.download,
+      connections: connections ?? this.connections,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (host.present) {
+      map['host'] = Variable<String>(host.value);
+    }
+    if (upload.present) {
+      map['upload'] = Variable<int>(upload.value);
+    }
+    if (download.present) {
+      map['download'] = Variable<int>(download.value);
+    }
+    if (connections.present) {
+      map['connections'] = Variable<int>(connections.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyDomainTrafficsCompanion(')
+          ..write('day: $day, ')
+          ..write('host: $host, ')
+          ..write('upload: $upload, ')
+          ..write('download: $download, ')
+          ..write('connections: $connections, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Database extends GeneratedDatabase {
   _$Database(QueryExecutor e) : super(e);
   $DatabaseManager get managers => $DatabaseManager(this);
@@ -5467,7 +6462,11 @@ abstract class _$Database extends GeneratedDatabase {
   late final $CustomProxiesTable customProxies = $CustomProxiesTable(this);
   late final $ProxyDialersTable proxyDialers = $ProxyDialersTable(this);
   late final $IpQualitiesTable ipQualities = $IpQualitiesTable(this);
+  late final $ProxyPuritiesTable proxyPurities = $ProxyPuritiesTable(this);
   late final $MitmModulesTable mitmModules = $MitmModulesTable(this);
+  late final $DailyTrafficsTable dailyTraffics = $DailyTrafficsTable(this);
+  late final $DailyDomainTrafficsTable dailyDomainTraffics =
+      $DailyDomainTrafficsTable(this);
   late final Index idxRuleTarget = Index(
     'idx_rule_target',
     'CREATE INDEX idx_rule_target ON rules (rule_target)',
@@ -5500,7 +6499,13 @@ abstract class _$Database extends GeneratedDatabase {
     this as Database,
   );
   late final IpQualitiesDao ipQualitiesDao = IpQualitiesDao(this as Database);
+  late final ProxyPuritiesDao proxyPuritiesDao = ProxyPuritiesDao(
+    this as Database,
+  );
   late final MitmModulesDao mitmModulesDao = MitmModulesDao(this as Database);
+  late final TrafficStatsDao trafficStatsDao = TrafficStatsDao(
+    this as Database,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5517,7 +6522,10 @@ abstract class _$Database extends GeneratedDatabase {
     customProxies,
     proxyDialers,
     ipQualities,
+    proxyPurities,
     mitmModules,
+    dailyTraffics,
+    dailyDomainTraffics,
     idxRuleTarget,
     idxRulesProfileOrder,
     idxProxyGroupsProfileOrder,
@@ -5575,6 +6583,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<int> id,
       required ProfileType type,
       required String label,
+      Value<String?> hoverText,
       Value<String?> currentGroupName,
       required String url,
       Value<String?> ageSecretKey,
@@ -5596,6 +6605,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<ProfileType> type,
       Value<String> label,
+      Value<String?> hoverText,
       Value<String?> currentGroupName,
       Value<String> url,
       Value<String?> ageSecretKey,
@@ -5713,6 +6723,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get label => $composableBuilder(
     column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hoverText => $composableBuilder(
+    column: $table.hoverText,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5929,6 +6944,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get hoverText => $composableBuilder(
+    column: $table.hoverText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get currentGroupName => $composableBuilder(
     column: $table.currentGroupName,
     builder: (column) => ColumnOrderings(column),
@@ -6022,6 +7042,9 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get hoverText =>
+      $composableBuilder(column: $table.hoverText, builder: (column) => column);
 
   GeneratedColumn<String> get currentGroupName => $composableBuilder(
     column: $table.currentGroupName,
@@ -6228,6 +7251,7 @@ class $$ProfilesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<ProfileType> type = const Value.absent(),
                 Value<String> label = const Value.absent(),
+                Value<String?> hoverText = const Value.absent(),
                 Value<String?> currentGroupName = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<String?> ageSecretKey = const Value.absent(),
@@ -6248,6 +7272,7 @@ class $$ProfilesTableTableManager
                 id: id,
                 type: type,
                 label: label,
+                hoverText: hoverText,
                 currentGroupName: currentGroupName,
                 url: url,
                 ageSecretKey: ageSecretKey,
@@ -6269,6 +7294,7 @@ class $$ProfilesTableTableManager
                 Value<int> id = const Value.absent(),
                 required ProfileType type,
                 required String label,
+                Value<String?> hoverText = const Value.absent(),
                 Value<String?> currentGroupName = const Value.absent(),
                 required String url,
                 Value<String?> ageSecretKey = const Value.absent(),
@@ -6289,6 +7315,7 @@ class $$ProfilesTableTableManager
                 id: id,
                 type: type,
                 label: label,
+                hoverText: hoverText,
                 currentGroupName: currentGroupName,
                 url: url,
                 ageSecretKey: ageSecretKey,
@@ -6332,10 +7359,11 @@ class $$ProfilesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (rulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawRule
+                          RawRule,
+                          $RulesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6346,17 +7374,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).rulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (disabledRulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawDisabledRule
+                          RawDisabledRule,
+                          $DisabledRulesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6367,17 +7394,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).disabledRulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (proxyGroupsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawProxyGroup
+                          RawProxyGroup,
+                          $ProxyGroupsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6388,17 +7414,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).proxyGroupsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (proxyDialersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawProxyDialer
+                          RawProxyDialer,
+                          $ProxyDialersTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6409,10 +7434,8 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).proxyDialersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                     ];
@@ -7123,10 +8146,11 @@ class $$RulesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (disabledRulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawRule,
                           $RulesTable,
-                          RawDisabledRule
+                          RawDisabledRule,
+                          $DisabledRulesTable
                         >(
                           currentTable: table,
                           referencedTable: $$RulesTableReferences
@@ -7137,10 +8161,8 @@ class $$RulesTableTableManager
                                 table,
                                 p0,
                               ).disabledRulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.ruleId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'rule_id',
                           typedResults: items,
                         ),
                     ];
@@ -8762,10 +9784,11 @@ class $$CustomProxiesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (proxyDialersRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       RawCustomProxy,
                       $CustomProxiesTable,
-                      RawProxyDialer
+                      RawProxyDialer,
+                      $ProxyDialersTable
                     >(
                       currentTable: table,
                       referencedTable: $$CustomProxiesTableReferences
@@ -8776,8 +9799,8 @@ class $$CustomProxiesTableTableManager
                             table,
                             p0,
                           ).proxyDialersRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.proxyId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'proxy_id',
                       typedResults: items,
                     ),
                 ];
@@ -9339,6 +10362,197 @@ typedef $$IpQualitiesTableProcessedTableManager =
       IpQualityRecord,
       PrefetchHooks Function()
     >;
+typedef $$ProxyPuritiesTableCreateCompanionBuilder =
+    ProxyPuritiesCompanion Function({
+      Value<int> profileId,
+      required String proxyName,
+      required ProxyPurity purity,
+      required DateTime checkedAt,
+      Value<int> rowid,
+    });
+typedef $$ProxyPuritiesTableUpdateCompanionBuilder =
+    ProxyPuritiesCompanion Function({
+      Value<int> profileId,
+      Value<String> proxyName,
+      Value<ProxyPurity> purity,
+      Value<DateTime> checkedAt,
+      Value<int> rowid,
+    });
+
+class $$ProxyPuritiesTableFilterComposer
+    extends Composer<_$Database, $ProxyPuritiesTable> {
+  $$ProxyPuritiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get proxyName => $composableBuilder(
+    column: $table.proxyName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ProxyPurity, ProxyPurity, String> get purity =>
+      $composableBuilder(
+        column: $table.purity,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProxyPuritiesTableOrderingComposer
+    extends Composer<_$Database, $ProxyPuritiesTable> {
+  $$ProxyPuritiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get proxyName => $composableBuilder(
+    column: $table.proxyName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purity => $composableBuilder(
+    column: $table.purity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProxyPuritiesTableAnnotationComposer
+    extends Composer<_$Database, $ProxyPuritiesTable> {
+  $$ProxyPuritiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumn<String> get proxyName =>
+      $composableBuilder(column: $table.proxyName, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ProxyPurity, String> get purity =>
+      $composableBuilder(column: $table.purity, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+}
+
+class $$ProxyPuritiesTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $ProxyPuritiesTable,
+          ProxyPurityRecord,
+          $$ProxyPuritiesTableFilterComposer,
+          $$ProxyPuritiesTableOrderingComposer,
+          $$ProxyPuritiesTableAnnotationComposer,
+          $$ProxyPuritiesTableCreateCompanionBuilder,
+          $$ProxyPuritiesTableUpdateCompanionBuilder,
+          (
+            ProxyPurityRecord,
+            BaseReferences<_$Database, $ProxyPuritiesTable, ProxyPurityRecord>,
+          ),
+          ProxyPurityRecord,
+          PrefetchHooks Function()
+        > {
+  $$ProxyPuritiesTableTableManager(_$Database db, $ProxyPuritiesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProxyPuritiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProxyPuritiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProxyPuritiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> profileId = const Value.absent(),
+                Value<String> proxyName = const Value.absent(),
+                Value<ProxyPurity> purity = const Value.absent(),
+                Value<DateTime> checkedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProxyPuritiesCompanion(
+                profileId: profileId,
+                proxyName: proxyName,
+                purity: purity,
+                checkedAt: checkedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> profileId = const Value.absent(),
+                required String proxyName,
+                required ProxyPurity purity,
+                required DateTime checkedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProxyPuritiesCompanion.insert(
+                profileId: profileId,
+                proxyName: proxyName,
+                purity: purity,
+                checkedAt: checkedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProxyPuritiesTable, ProxyPurityRecord>(table),
+                  BaseReferences<
+                    _$Database,
+                    $ProxyPuritiesTable,
+                    ProxyPurityRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProxyPuritiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $ProxyPuritiesTable,
+      ProxyPurityRecord,
+      $$ProxyPuritiesTableFilterComposer,
+      $$ProxyPuritiesTableOrderingComposer,
+      $$ProxyPuritiesTableAnnotationComposer,
+      $$ProxyPuritiesTableCreateCompanionBuilder,
+      $$ProxyPuritiesTableUpdateCompanionBuilder,
+      (
+        ProxyPurityRecord,
+        BaseReferences<_$Database, $ProxyPuritiesTable, ProxyPurityRecord>,
+      ),
+      ProxyPurityRecord,
+      PrefetchHooks Function()
+    >;
 typedef $$MitmModulesTableCreateCompanionBuilder =
     MitmModulesCompanion Function({
       Value<int> id,
@@ -9710,6 +10924,407 @@ typedef $$MitmModulesTableProcessedTableManager =
       RawMitmModule,
       PrefetchHooks Function()
     >;
+typedef $$DailyTrafficsTableCreateCompanionBuilder =
+    DailyTrafficsCompanion Function({
+      required String day,
+      Value<int> upload,
+      Value<int> download,
+      Value<int> rowid,
+    });
+typedef $$DailyTrafficsTableUpdateCompanionBuilder =
+    DailyTrafficsCompanion Function({
+      Value<String> day,
+      Value<int> upload,
+      Value<int> download,
+      Value<int> rowid,
+    });
+
+class $$DailyTrafficsTableFilterComposer
+    extends Composer<_$Database, $DailyTrafficsTable> {
+  $$DailyTrafficsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyTrafficsTableOrderingComposer
+    extends Composer<_$Database, $DailyTrafficsTable> {
+  $$DailyTrafficsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyTrafficsTableAnnotationComposer
+    extends Composer<_$Database, $DailyTrafficsTable> {
+  $$DailyTrafficsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get upload =>
+      $composableBuilder(column: $table.upload, builder: (column) => column);
+
+  GeneratedColumn<int> get download =>
+      $composableBuilder(column: $table.download, builder: (column) => column);
+}
+
+class $$DailyTrafficsTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $DailyTrafficsTable,
+          DailyTrafficRecord,
+          $$DailyTrafficsTableFilterComposer,
+          $$DailyTrafficsTableOrderingComposer,
+          $$DailyTrafficsTableAnnotationComposer,
+          $$DailyTrafficsTableCreateCompanionBuilder,
+          $$DailyTrafficsTableUpdateCompanionBuilder,
+          (
+            DailyTrafficRecord,
+            BaseReferences<_$Database, $DailyTrafficsTable, DailyTrafficRecord>,
+          ),
+          DailyTrafficRecord,
+          PrefetchHooks Function()
+        > {
+  $$DailyTrafficsTableTableManager(_$Database db, $DailyTrafficsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyTrafficsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyTrafficsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyTrafficsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> upload = const Value.absent(),
+                Value<int> download = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyTrafficsCompanion(
+                day: day,
+                upload: upload,
+                download: download,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                Value<int> upload = const Value.absent(),
+                Value<int> download = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyTrafficsCompanion.insert(
+                day: day,
+                upload: upload,
+                download: download,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyTrafficsTable, DailyTrafficRecord>(table),
+                  BaseReferences<
+                    _$Database,
+                    $DailyTrafficsTable,
+                    DailyTrafficRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyTrafficsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $DailyTrafficsTable,
+      DailyTrafficRecord,
+      $$DailyTrafficsTableFilterComposer,
+      $$DailyTrafficsTableOrderingComposer,
+      $$DailyTrafficsTableAnnotationComposer,
+      $$DailyTrafficsTableCreateCompanionBuilder,
+      $$DailyTrafficsTableUpdateCompanionBuilder,
+      (
+        DailyTrafficRecord,
+        BaseReferences<_$Database, $DailyTrafficsTable, DailyTrafficRecord>,
+      ),
+      DailyTrafficRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyDomainTrafficsTableCreateCompanionBuilder =
+    DailyDomainTrafficsCompanion Function({
+      required String day,
+      required String host,
+      Value<int> upload,
+      Value<int> download,
+      Value<int> connections,
+      Value<int> rowid,
+    });
+typedef $$DailyDomainTrafficsTableUpdateCompanionBuilder =
+    DailyDomainTrafficsCompanion Function({
+      Value<String> day,
+      Value<String> host,
+      Value<int> upload,
+      Value<int> download,
+      Value<int> connections,
+      Value<int> rowid,
+    });
+
+class $$DailyDomainTrafficsTableFilterComposer
+    extends Composer<_$Database, $DailyDomainTrafficsTable> {
+  $$DailyDomainTrafficsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get connections => $composableBuilder(
+    column: $table.connections,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyDomainTrafficsTableOrderingComposer
+    extends Composer<_$Database, $DailyDomainTrafficsTable> {
+  $$DailyDomainTrafficsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get connections => $composableBuilder(
+    column: $table.connections,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyDomainTrafficsTableAnnotationComposer
+    extends Composer<_$Database, $DailyDomainTrafficsTable> {
+  $$DailyDomainTrafficsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get host =>
+      $composableBuilder(column: $table.host, builder: (column) => column);
+
+  GeneratedColumn<int> get upload =>
+      $composableBuilder(column: $table.upload, builder: (column) => column);
+
+  GeneratedColumn<int> get download =>
+      $composableBuilder(column: $table.download, builder: (column) => column);
+
+  GeneratedColumn<int> get connections => $composableBuilder(
+    column: $table.connections,
+    builder: (column) => column,
+  );
+}
+
+class $$DailyDomainTrafficsTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $DailyDomainTrafficsTable,
+          DailyDomainTrafficRecord,
+          $$DailyDomainTrafficsTableFilterComposer,
+          $$DailyDomainTrafficsTableOrderingComposer,
+          $$DailyDomainTrafficsTableAnnotationComposer,
+          $$DailyDomainTrafficsTableCreateCompanionBuilder,
+          $$DailyDomainTrafficsTableUpdateCompanionBuilder,
+          (
+            DailyDomainTrafficRecord,
+            BaseReferences<
+              _$Database,
+              $DailyDomainTrafficsTable,
+              DailyDomainTrafficRecord
+            >,
+          ),
+          DailyDomainTrafficRecord,
+          PrefetchHooks Function()
+        > {
+  $$DailyDomainTrafficsTableTableManager(
+    _$Database db,
+    $DailyDomainTrafficsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyDomainTrafficsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyDomainTrafficsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DailyDomainTrafficsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<String> host = const Value.absent(),
+                Value<int> upload = const Value.absent(),
+                Value<int> download = const Value.absent(),
+                Value<int> connections = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyDomainTrafficsCompanion(
+                day: day,
+                host: host,
+                upload: upload,
+                download: download,
+                connections: connections,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                required String host,
+                Value<int> upload = const Value.absent(),
+                Value<int> download = const Value.absent(),
+                Value<int> connections = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyDomainTrafficsCompanion.insert(
+                day: day,
+                host: host,
+                upload: upload,
+                download: download,
+                connections: connections,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DailyDomainTrafficsTable,
+                    DailyDomainTrafficRecord
+                  >(table),
+                  BaseReferences<
+                    _$Database,
+                    $DailyDomainTrafficsTable,
+                    DailyDomainTrafficRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyDomainTrafficsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $DailyDomainTrafficsTable,
+      DailyDomainTrafficRecord,
+      $$DailyDomainTrafficsTableFilterComposer,
+      $$DailyDomainTrafficsTableOrderingComposer,
+      $$DailyDomainTrafficsTableAnnotationComposer,
+      $$DailyDomainTrafficsTableCreateCompanionBuilder,
+      $$DailyDomainTrafficsTableUpdateCompanionBuilder,
+      (
+        DailyDomainTrafficRecord,
+        BaseReferences<
+          _$Database,
+          $DailyDomainTrafficsTable,
+          DailyDomainTrafficRecord
+        >,
+      ),
+      DailyDomainTrafficRecord,
+      PrefetchHooks Function()
+    >;
 
 class $DatabaseManager {
   final _$Database _db;
@@ -9736,8 +11351,14 @@ class $DatabaseManager {
       $$ProxyDialersTableTableManager(_db, _db.proxyDialers);
   $$IpQualitiesTableTableManager get ipQualities =>
       $$IpQualitiesTableTableManager(_db, _db.ipQualities);
+  $$ProxyPuritiesTableTableManager get proxyPurities =>
+      $$ProxyPuritiesTableTableManager(_db, _db.proxyPurities);
   $$MitmModulesTableTableManager get mitmModules =>
       $$MitmModulesTableTableManager(_db, _db.mitmModules);
+  $$DailyTrafficsTableTableManager get dailyTraffics =>
+      $$DailyTrafficsTableTableManager(_db, _db.dailyTraffics);
+  $$DailyDomainTrafficsTableTableManager get dailyDomainTraffics =>
+      $$DailyDomainTrafficsTableTableManager(_db, _db.dailyDomainTraffics);
 }
 
 mixin _$ProfilesDaoMixin on DatabaseAccessor<Database> {
@@ -9878,6 +11499,18 @@ class IpQualitiesDaoManager {
       $$IpQualitiesTableTableManager(_db.attachedDatabase, _db.ipQualities);
 }
 
+mixin _$ProxyPuritiesDaoMixin on DatabaseAccessor<Database> {
+  $ProxyPuritiesTable get proxyPurities => attachedDatabase.proxyPurities;
+  ProxyPuritiesDaoManager get managers => ProxyPuritiesDaoManager(this);
+}
+
+class ProxyPuritiesDaoManager {
+  final _$ProxyPuritiesDaoMixin _db;
+  ProxyPuritiesDaoManager(this._db);
+  $$ProxyPuritiesTableTableManager get proxyPurities =>
+      $$ProxyPuritiesTableTableManager(_db.attachedDatabase, _db.proxyPurities);
+}
+
 mixin _$MitmModulesDaoMixin on DatabaseAccessor<Database> {
   $MitmModulesTable get mitmModules => attachedDatabase.mitmModules;
   MitmModulesDaoManager get managers => MitmModulesDaoManager(this);
@@ -9888,4 +11521,23 @@ class MitmModulesDaoManager {
   MitmModulesDaoManager(this._db);
   $$MitmModulesTableTableManager get mitmModules =>
       $$MitmModulesTableTableManager(_db.attachedDatabase, _db.mitmModules);
+}
+
+mixin _$TrafficStatsDaoMixin on DatabaseAccessor<Database> {
+  $DailyTrafficsTable get dailyTraffics => attachedDatabase.dailyTraffics;
+  $DailyDomainTrafficsTable get dailyDomainTraffics =>
+      attachedDatabase.dailyDomainTraffics;
+  TrafficStatsDaoManager get managers => TrafficStatsDaoManager(this);
+}
+
+class TrafficStatsDaoManager {
+  final _$TrafficStatsDaoMixin _db;
+  TrafficStatsDaoManager(this._db);
+  $$DailyTrafficsTableTableManager get dailyTraffics =>
+      $$DailyTrafficsTableTableManager(_db.attachedDatabase, _db.dailyTraffics);
+  $$DailyDomainTrafficsTableTableManager get dailyDomainTraffics =>
+      $$DailyDomainTrafficsTableTableManager(
+        _db.attachedDatabase,
+        _db.dailyDomainTraffics,
+      );
 }

@@ -11,6 +11,8 @@ class Profiles extends Table {
 
   TextColumn get label => text()();
 
+  TextColumn get hoverText => text().nullable()();
+
   TextColumn get currentGroupName => text().nullable()();
 
   TextColumn get url => text()();
@@ -171,6 +173,7 @@ extension RawProfilExt on RawProfile {
       id: id,
       type: type,
       label: label,
+      hoverText: hoverText ?? '',
       currentGroupName: currentGroupName,
       url: url,
       ageSecretKey: ageSecretKey ?? '',
@@ -194,6 +197,7 @@ extension ProfilesCompanionExt on Profile {
       id: Value(id),
       type: type,
       label: label,
+      hoverText: Value(hoverText.isEmpty ? null : hoverText),
       currentGroupName: Value(currentGroupName),
       url: url,
       ageSecretKey: Value(ageSecretKey.isEmpty ? null : ageSecretKey),

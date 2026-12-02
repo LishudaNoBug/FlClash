@@ -47,4 +47,71 @@ void main() {
       );
     });
   });
+
+  group('computePurityScore', () {
+    test(
+      'ranks residential above business above hosting and penalizes risks',
+      () {
+        final residential = computePurityScore(
+          ipQuality: _quality(IpType.residential),
+          exitCountryCode: 'US',
+          googleReachable: true,
+          googleSearchBlocked: false,
+          googleYoutubeBotCheck: false,
+          googleRegion: 'US',
+          googleGeminiAvailable: true,
+        );
+        final cleanBusiness = computePurityScore(
+          ipQuality: _quality(IpType.business),
+          exitCountryCode: 'US',
+          googleReachable: true,
+          googleSearchBlocked: false,
+          googleYoutubeBotCheck: false,
+          googleRegion: 'US',
+          googleGeminiAvailable: true,
+        );
+        final serverBusiness = computePurityScore(
+          ipQuality: _quality(IpType.business).copyWith(isServer: true),
+          exitCountryCode: 'US',
+          googleReachable: true,
+          googleSearchBlocked: false,
+          googleYoutubeBotCheck: false,
+          googleRegion: 'US',
+          googleGeminiAvailable: true,
+        );
+        final vpnCaptcha = computePurityScore(
+          ipQuality: _quality(IpType.business, isVpn: true),
+          exitCountryCode: 'US',
+          googleReachable: true,
+          googleSearchBlocked: true,
+          googleYoutubeBotCheck: false,
+          googleRegion: 'US',
+          googleGeminiAvailable: true,
+        );
+        final dirty = computePurityScore(
+          ipQuality: _quality(
+            IpType.hosting,
+            isProxy: true,
+            isVpn: true,
+          ).copyWith(isBlacklisted: true, riskScore: 66),
+          exitCountryCode: 'US',
+          googleReachable: true,
+          googleSearchBlocked: false,
+          googleYoutubeBotCheck: true,
+          googleRegion: 'HK',
+          googleGeminiAvailable: false,
+        );
+
+        expect(residential, 100);
+        expect(cleanBusiness, 92);
+        expect(serverBusiness, 84);
+        expect(vpnCaptcha, 49);
+        expect(dirty, 0);
+        expect(residential, greaterThan(cleanBusiness));
+        expect(cleanBusiness, greaterThan(serverBusiness));
+        expect(serverBusiness, greaterThan(vpnCaptcha));
+        expect(vpnCaptcha, greaterThan(dirty));
+      },
+    );
+  });
 }

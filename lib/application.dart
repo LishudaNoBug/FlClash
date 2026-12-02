@@ -12,6 +12,7 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/dashboard/widgets/window_header_status.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -27,7 +28,10 @@ Widget buildManagerStack({
   required Widget child,
 }) {
   final platformApp = isDesktop
-      ? WindowHeaderContainer(child: child)
+      ? WindowHeaderContainer(
+          statusBuilder: (_, compact) => WindowHeaderStatus(compact: compact),
+          child: child,
+        )
       : VpnManager(child: child);
   final state = AppStateManager(
     child: CoreManager(
@@ -148,9 +152,6 @@ class ApplicationState extends ConsumerState<Application> {
   Widget build(context) {
     return Consumer(
       builder: (_, ref, child) {
-        final locale = ref.watch(
-          appSettingProvider.select((state) => state.locale),
-        );
         final themeProps = ref.watch(themeSettingProvider);
         final textScale = themeProps.textScale;
         return PrismApp(
@@ -171,7 +172,7 @@ class ApplicationState extends ConsumerState<Application> {
             );
           },
           title: appName,
-          locale: getLocaleForString(locale),
+          locale: const Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
           themeMode: themeProps.themeMode,
           theme: watchAppTheme(ref, Brightness.light),

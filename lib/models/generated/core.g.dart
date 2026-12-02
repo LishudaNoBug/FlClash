@@ -45,6 +45,24 @@ _SetupBase _$SetupBaseFromJson(Map<String, dynamic> json) => _SetupBase(
 Map<String, dynamic> _$SetupBaseToJson(_SetupBase instance) =>
     <String, dynamic>{'path': instance.path, 'overlay': instance.overlay};
 
+_PreviewProfileParams _$PreviewProfileParamsFromJson(
+  Map<String, dynamic> json,
+) => _PreviewProfileParams(
+  profileId: (json['profile-id'] as num).toInt(),
+  base: json['base'] == null
+      ? null
+      : SetupBase.fromJson(json['base'] as Map<String, dynamic>),
+  yaml: json['yaml'] as String?,
+);
+
+Map<String, dynamic> _$PreviewProfileParamsToJson(
+  _PreviewProfileParams instance,
+) => <String, dynamic>{
+  'profile-id': instance.profileId,
+  'base': ?instance.base,
+  'yaml': ?instance.yaml,
+};
+
 _ProfileBase _$ProfileBaseFromJson(Map<String, dynamic> json) => _ProfileBase(
   config: json['config'] as Map<String, dynamic>,
   digest: json['digest'] as String,
@@ -649,6 +667,7 @@ _TestDelayParams _$TestDelayParamsFromJson(Map<String, dynamic> json) =>
       proxyName: json['proxy-name'] as String,
       testUrl: json['test-url'] as String,
       timeout: (json['timeout'] as num).toInt(),
+      previewProfileId: (json['preview-profile-id'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$TestDelayParamsToJson(_TestDelayParams instance) =>
@@ -656,6 +675,7 @@ Map<String, dynamic> _$TestDelayParamsToJson(_TestDelayParams instance) =>
       'proxy-name': instance.proxyName,
       'test-url': instance.testUrl,
       'timeout': instance.timeout,
+      'preview-profile-id': ?instance.previewProfileId,
     };
 
 _Delay _$DelayFromJson(Map<String, dynamic> json) => _Delay(
@@ -677,6 +697,7 @@ _OutboundIpParams _$OutboundIpParamsFromJson(Map<String, dynamic> json) =>
           (json['urls'] as List<dynamic>?)?.map((e) => e as String).toList() ??
           const [],
       timeout: (json['timeout'] as num).toInt(),
+      previewProfileId: (json['preview-profile-id'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$OutboundIpParamsToJson(_OutboundIpParams instance) =>
@@ -684,6 +705,7 @@ Map<String, dynamic> _$OutboundIpParamsToJson(_OutboundIpParams instance) =>
       'proxy-name': instance.proxyName,
       'urls': instance.urls,
       'timeout': instance.timeout,
+      'preview-profile-id': ?instance.previewProfileId,
     };
 
 _OutboundIpResult _$OutboundIpResultFromJson(Map<String, dynamic> json) =>
@@ -772,6 +794,48 @@ Map<String, dynamic> _$ServiceCheckItemToJson(_ServiceCheckItem instance) =>
       'core-epoch': instance.coreEpoch,
       'route-version': instance.routeVersion,
       'hits': instance.hits,
+    };
+
+_GooglePurityParams _$GooglePurityParamsFromJson(Map<String, dynamic> json) =>
+    _GooglePurityParams(
+      proxyName: json['proxy-name'] as String? ?? '',
+      timeout: (json['timeout'] as num).toInt(),
+      previewProfileId: (json['preview-profile-id'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$GooglePurityParamsToJson(_GooglePurityParams instance) =>
+    <String, dynamic>{
+      'proxy-name': instance.proxyName,
+      'timeout': instance.timeout,
+      'preview-profile-id': ?instance.previewProfileId,
+    };
+
+_GooglePurityResult _$GooglePurityResultFromJson(Map<String, dynamic> json) =>
+    _GooglePurityResult(
+      reachable: json['reachable'] as bool? ?? false,
+      searchBlocked: json['search-blocked'] as bool? ?? false,
+      youtubeBotCheck: json['youtube-bot-check'] as bool? ?? false,
+      googleRegion: json['google-region'] as String? ?? '',
+      geminiAvailable: json['gemini-available'] as bool?,
+      delay: (json['delay'] as num?)?.toInt() ?? 0,
+      chains:
+          (json['chains'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      error: json['error'] as String?,
+    );
+
+Map<String, dynamic> _$GooglePurityResultToJson(_GooglePurityResult instance) =>
+    <String, dynamic>{
+      'reachable': instance.reachable,
+      'search-blocked': instance.searchBlocked,
+      'youtube-bot-check': instance.youtubeBotCheck,
+      'google-region': instance.googleRegion,
+      'gemini-available': instance.geminiAvailable,
+      'delay': instance.delay,
+      'chains': instance.chains,
+      'error': instance.error,
     };
 
 _CoreMemoryStats _$CoreMemoryStatsFromJson(Map<String, dynamic> json) =>

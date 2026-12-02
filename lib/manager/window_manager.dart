@@ -203,10 +203,18 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   }
 }
 
+typedef WindowHeaderStatusBuilder =
+    Widget Function(BuildContext context, bool compact);
+
 class WindowHeaderContainer extends StatelessWidget {
   final Widget child;
+  final WindowHeaderStatusBuilder? statusBuilder;
 
-  const WindowHeaderContainer({super.key, required this.child});
+  const WindowHeaderContainer({
+    super.key,
+    this.statusBuilder,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +233,7 @@ class WindowHeaderContainer extends StatelessWidget {
         }
         return WindowHeaderLayout(
           height: kHeaderHeight,
-          header: const WindowHeader(),
+          header: WindowHeader(statusBuilder: statusBuilder),
           child: child!,
         );
       },
@@ -381,7 +389,9 @@ class WindowCaptionController extends ValueNotifier<WindowCaptionState>
 }
 
 class WindowHeader extends ConsumerStatefulWidget {
-  const WindowHeader({super.key});
+  const WindowHeader({super.key, this.statusBuilder});
+
+  final WindowHeaderStatusBuilder? statusBuilder;
 
   @override
   ConsumerState<WindowHeader> createState() => _WindowHeaderState();
@@ -408,6 +418,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
       // rust_api answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
       title: system.isMacOS ? const Text(appName) : null,
+      statusBuilder: system.isMacOS ? null : widget.statusBuilder,
       actions: system.isMacOS
           ? null
           : WindowHeaderActions(
@@ -431,14 +442,19 @@ class WindowHeaderBar extends StatelessWidget {
     this.onDoubleTap,
     this.backdropOpacity,
     this.title,
+    this.statusBuilder,
     this.actions,
   });
+
+  static const _fullStatusMinWidth = 620.0;
+  static const _compactStatusMinWidth = 480.0;
 
   final double height;
   final VoidCallback onDragStart;
   final VoidCallback? onDoubleTap;
   final double? backdropOpacity;
   final Widget? title;
+  final WindowHeaderStatusBuilder? statusBuilder;
   final Widget? actions;
 
   @override
@@ -450,60 +466,98 @@ class WindowHeaderBar extends StatelessWidget {
       shape: Border(bottom: Divider.createBorderSide(context)),
       child: SizedBox(
         height: height,
-        child: Stack(
-          alignment: AlignmentDirectional.center,
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onPanStart: (_) {
-                  onDragStart();
-                },
-                onDoubleTap: onDoubleTap,
-                child: ColoredBox(
-                  color: backdropOpacity != null
-                      ? colorScheme.chromeSurface.withValues(
-                          alpha: backdropOpacity,
-                        )
-                      : colorScheme.chromeSurface,
-                ),
-              ),
-            ),
-            if (title != null)
-              Positioned.fill(
-                child: IgnorePointer(child: Center(child: title)),
-              ),
-            if (actions != null)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                child: ButtonTheme(
-                  // Caption buttons answer a pointer as the system's do.
-                  data: ButtonThemeData(
-                    icon: ButtonStyle(
-                      tapTargetSize: TapTargetSize.shrinkWrap,
-                      minimumSize: getCaptionButtonSize(height),
-                      maximumSize: getCaptionButtonSize(height),
-                      padding: EdgeInsets.zero,
-                      shape: AppShape.none,
-                      foregroundColor: WidgetStatePropertyAll(
-                        colorScheme.onSurface,
-                      ),
-                      overlayColor: WidgetStateProperty.fromMap({
-                        WidgetState.pressed:
-                            colorScheme.onSurfaceVariant.opacity10,
-                        WidgetState.hovered: colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.08),
-                        WidgetState.focused:
-                            colorScheme.onSurfaceVariant.opacity10,
-                      }),
-                      pressLook: PressLook.none,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxWidth = constraints.maxWidth;
+            final showStatus =
+                actions != null &&
+                statusBuilder != null &&
+                maxWidth >= _compactStatusMinWidth;
+            final compactStatus = maxWidth < _fullStatusMinWidth;
+            return Stack(
+              alignment: AlignmentDirectional.center,
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onPanStart: (_) {
+                      onDragStart();
+                    },
+                    onDoubleTap: onDoubleTap,
+                    child: ColoredBox(
+                      color: backdropOpacity != null
+                          ? colorScheme.chromeSurface.withValues(
+                              alpha: backdropOpacity,
+                            )
+                          : colorScheme.chromeSurface,
                     ),
                   ),
-                  child: actions!,
                 ),
-              ),
-          ],
+                if (title != null)
+                  Positioned.fill(
+                    child: IgnorePointer(child: Center(child: title)),
+                  ),
+                if (actions != null)
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    right: 0,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (showStatus) ...[
+                          Center(child: statusBuilder!(context, compactStatus)),
+                          IgnorePointer(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 1,
+                                  height: 12,
+                                  child: ColoredBox(
+                                    color: Divider.createBorderSide(
+                                      context,
+                                    ).color,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        ButtonTheme(
+                          // Caption buttons answer a pointer as the system's do.
+                          data: ButtonThemeData(
+                            icon: ButtonStyle(
+                              tapTargetSize: TapTargetSize.shrinkWrap,
+                              minimumSize: getCaptionButtonSize(height),
+                              maximumSize: getCaptionButtonSize(height),
+                              padding: EdgeInsets.zero,
+                              shape: AppShape.none,
+                              foregroundColor: WidgetStatePropertyAll(
+                                colorScheme.onSurface,
+                              ),
+                              overlayColor: WidgetStateProperty.fromMap({
+                                WidgetState.pressed:
+                                    colorScheme.onSurfaceVariant.opacity10,
+                                WidgetState.hovered: colorScheme
+                                    .onSurfaceVariant
+                                    .withValues(alpha: 0.08),
+                                WidgetState.focused:
+                                    colorScheme.onSurfaceVariant.opacity10,
+                              }),
+                              pressLook: PressLook.none,
+                            ),
+                          ),
+                          child: actions!,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

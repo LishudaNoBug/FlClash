@@ -890,6 +890,306 @@ as String,
 
 
 /// @nodoc
+mixin _$PreviewProfileParams {
+
+@JsonKey(name: 'profile-id') int get profileId;@JsonKey(includeIfNull: false) SetupBase? get base;@JsonKey(includeIfNull: false) String? get yaml;
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PreviewProfileParamsCopyWith<PreviewProfileParams> get copyWith => _$PreviewProfileParamsCopyWithImpl<PreviewProfileParams>(this as PreviewProfileParams, _$identity);
+
+  /// Serializes this PreviewProfileParams to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PreviewProfileParams;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PreviewProfileParams&&(identical(other.profileId, _this.profileId) || other.profileId == _this.profileId)&&(identical(other.base, _this.base) || other.base == _this.base)&&(identical(other.yaml, _this.yaml) || other.yaml == _this.yaml));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PreviewProfileParams;
+  return Object.hash(runtimeType,_this.profileId,_this.base,_this.yaml);
+}
+
+@override
+String toString() {
+  final _this = this as PreviewProfileParams;
+  return 'PreviewProfileParams(profileId: ${_this.profileId}, base: ${_this.base}, yaml: ${_this.yaml})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PreviewProfileParamsCopyWith<$Res>  {
+  factory $PreviewProfileParamsCopyWith(PreviewProfileParams value, $Res Function(PreviewProfileParams) _then) = _$PreviewProfileParamsCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'profile-id') int profileId,@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(includeIfNull: false) String? yaml
+});
+
+
+$SetupBaseCopyWith<$Res>? get base;
+
+}
+/// @nodoc
+class _$PreviewProfileParamsCopyWithImpl<$Res>
+    implements $PreviewProfileParamsCopyWith<$Res> {
+  _$PreviewProfileParamsCopyWithImpl(this._self, this._then);
+
+  final PreviewProfileParams _self;
+  final $Res Function(PreviewProfileParams) _then;
+
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? profileId = null,Object? base = freezed,Object? yaml = freezed,}) {
+  return _then(PreviewProfileParams(
+profileId: null == profileId ? _self.profileId : profileId // ignore: cast_nullable_to_non_nullable
+as int,base: freezed == base ? _self.base : base // ignore: cast_nullable_to_non_nullable
+as SetupBase?,yaml: freezed == yaml ? _self.yaml : yaml // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SetupBaseCopyWith<$Res>? get base {
+    if (_self.base == null) {
+    return null;
+  }
+
+  return $SetupBaseCopyWith<$Res>(_self.base!, (value) {
+    return _then(_self.copyWith(base: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PreviewProfileParams].
+extension PreviewProfileParamsPatterns on PreviewProfileParams {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PreviewProfileParams value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PreviewProfileParams() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PreviewProfileParams value)  $default,){
+final _that = this;
+switch (_that) {
+case _PreviewProfileParams():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PreviewProfileParams value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PreviewProfileParams() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId, @JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(includeIfNull: false)  String? yaml)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PreviewProfileParams() when $default != null:
+return $default(_that.profileId,_that.base,_that.yaml);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId, @JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(includeIfNull: false)  String? yaml)  $default,) {final _that = this;
+switch (_that) {
+case _PreviewProfileParams():
+return $default(_that.profileId,_that.base,_that.yaml);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'profile-id')  int profileId, @JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(includeIfNull: false)  String? yaml)?  $default,) {final _that = this;
+switch (_that) {
+case _PreviewProfileParams() when $default != null:
+return $default(_that.profileId,_that.base,_that.yaml);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PreviewProfileParams implements PreviewProfileParams {
+  const _PreviewProfileParams({@JsonKey(name: 'profile-id') required this.profileId, @JsonKey(includeIfNull: false) this.base, @JsonKey(includeIfNull: false) this.yaml});
+  factory _PreviewProfileParams.fromJson(Map<String, dynamic> json) => _$PreviewProfileParamsFromJson(json);
+
+@override@JsonKey(name: 'profile-id') final  int profileId;
+@override@JsonKey(includeIfNull: false) final  SetupBase? base;
+@override@JsonKey(includeIfNull: false) final  String? yaml;
+
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PreviewProfileParamsCopyWith<_PreviewProfileParams> get copyWith => __$PreviewProfileParamsCopyWithImpl<_PreviewProfileParams>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PreviewProfileParamsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PreviewProfileParams&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.base, base) || other.base == base)&&(identical(other.yaml, yaml) || other.yaml == yaml));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,profileId,base,yaml);
+}
+
+@override
+String toString() {
+    return 'PreviewProfileParams(profileId: $profileId, base: $base, yaml: $yaml)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PreviewProfileParamsCopyWith<$Res> implements $PreviewProfileParamsCopyWith<$Res> {
+  factory _$PreviewProfileParamsCopyWith(_PreviewProfileParams value, $Res Function(_PreviewProfileParams) _then) = __$PreviewProfileParamsCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'profile-id') int profileId,@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(includeIfNull: false) String? yaml
+});
+
+
+@override $SetupBaseCopyWith<$Res>? get base;
+
+}
+/// @nodoc
+class __$PreviewProfileParamsCopyWithImpl<$Res>
+    implements _$PreviewProfileParamsCopyWith<$Res> {
+  __$PreviewProfileParamsCopyWithImpl(this._self, this._then);
+
+  final _PreviewProfileParams _self;
+  final $Res Function(_PreviewProfileParams) _then;
+
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? profileId = null,Object? base = freezed,Object? yaml = freezed,}) {
+  return _then(_PreviewProfileParams(
+profileId: null == profileId ? _self.profileId : profileId // ignore: cast_nullable_to_non_nullable
+as int,base: freezed == base ? _self.base : base // ignore: cast_nullable_to_non_nullable
+as SetupBase?,yaml: freezed == yaml ? _self.yaml : yaml // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+/// Create a copy of PreviewProfileParams
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SetupBaseCopyWith<$Res>? get base {
+    if (_self.base == null) {
+    return null;
+  }
+
+  return $SetupBaseCopyWith<$Res>(_self.base!, (value) {
+    return _then(_self.copyWith(base: value));
+  });
+}
+}
+
+
+/// @nodoc
 mixin _$ProfileBase {
 
  Map<String, dynamic> get config; String get digest;@JsonKey(name: 'match-rules') List<String> get matchRules; int get proxies;@JsonKey(name: 'proxy-groups') int get proxyGroups; int get rules;
@@ -7770,7 +8070,7 @@ as dynamic,
 /// @nodoc
 mixin _$TestDelayParams {
 
-@JsonKey(name: 'proxy-name') String get proxyName;@JsonKey(name: 'test-url') String get testUrl; int get timeout;
+@JsonKey(name: 'proxy-name') String get proxyName;@JsonKey(name: 'test-url') String get testUrl; int get timeout;@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? get previewProfileId;
 /// Create a copy of TestDelayParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -7784,20 +8084,20 @@ $TestDelayParamsCopyWith<TestDelayParams> get copyWith => _$TestDelayParamsCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TestDelayParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TestDelayParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TestDelayParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout)&&(identical(other.previewProfileId, _this.previewProfileId) || other.previewProfileId == _this.previewProfileId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TestDelayParams;
-  return Object.hash(runtimeType,_this.proxyName,_this.testUrl,_this.timeout);
+  return Object.hash(runtimeType,_this.proxyName,_this.testUrl,_this.timeout,_this.previewProfileId);
 }
 
 @override
 String toString() {
   final _this = this as TestDelayParams;
-  return 'TestDelayParams(proxyName: ${_this.proxyName}, testUrl: ${_this.testUrl}, timeout: ${_this.timeout})';
+  return 'TestDelayParams(proxyName: ${_this.proxyName}, testUrl: ${_this.testUrl}, timeout: ${_this.timeout}, previewProfileId: ${_this.previewProfileId})';
 }
 
 
@@ -7808,7 +8108,7 @@ abstract mixin class $TestDelayParamsCopyWith<$Res>  {
   factory $TestDelayParamsCopyWith(TestDelayParams value, $Res Function(TestDelayParams) _then) = _$TestDelayParamsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'proxy-name') String proxyName,@JsonKey(name: 'test-url') String testUrl, int timeout
+@JsonKey(name: 'proxy-name') String proxyName,@JsonKey(name: 'test-url') String testUrl, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
 });
 
 
@@ -7825,12 +8125,13 @@ class _$TestDelayParamsCopyWithImpl<$Res>
 
 /// Create a copy of TestDelayParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? testUrl = null,Object? timeout = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? testUrl = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
   return _then(TestDelayParams(
 proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
 as String,testUrl: null == testUrl ? _self.testUrl : testUrl // ignore: cast_nullable_to_non_nullable
 as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -7915,10 +8216,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TestDelayParams() when $default != null:
-return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
+return $default(_that.proxyName,_that.testUrl,_that.timeout,_that.previewProfileId);case _:
   return orElse();
 
 }
@@ -7936,10 +8237,10 @@ return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)  $default,) {final _that = this;
 switch (_that) {
 case _TestDelayParams():
-return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
+return $default(_that.proxyName,_that.testUrl,_that.timeout,_that.previewProfileId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -7956,10 +8257,10 @@ return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName, @JsonKey(name: 'test-url')  String testUrl,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,) {final _that = this;
 switch (_that) {
 case _TestDelayParams() when $default != null:
-return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
+return $default(_that.proxyName,_that.testUrl,_that.timeout,_that.previewProfileId);case _:
   return null;
 
 }
@@ -7971,12 +8272,13 @@ return $default(_that.proxyName,_that.testUrl,_that.timeout);case _:
 @JsonSerializable()
 
 class _TestDelayParams implements TestDelayParams {
-  const _TestDelayParams({@JsonKey(name: 'proxy-name') required this.proxyName, @JsonKey(name: 'test-url') required this.testUrl, required this.timeout});
+  const _TestDelayParams({@JsonKey(name: 'proxy-name') required this.proxyName, @JsonKey(name: 'test-url') required this.testUrl, required this.timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false) this.previewProfileId});
   factory _TestDelayParams.fromJson(Map<String, dynamic> json) => _$TestDelayParamsFromJson(json);
 
 @override@JsonKey(name: 'proxy-name') final  String proxyName;
 @override@JsonKey(name: 'test-url') final  String testUrl;
 @override final  int timeout;
+@override@JsonKey(name: 'preview-profile-id', includeIfNull: false) final  int? previewProfileId;
 
 /// Create a copy of TestDelayParams
 /// with the given fields replaced by the non-null parameter values.
@@ -7991,18 +8293,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TestDelayParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.timeout, timeout) || other.timeout == timeout));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TestDelayParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.timeout, timeout) || other.timeout == timeout)&&(identical(other.previewProfileId, previewProfileId) || other.previewProfileId == previewProfileId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,proxyName,testUrl,timeout);
+    return Object.hash(runtimeType,proxyName,testUrl,timeout,previewProfileId);
 }
 
 @override
 String toString() {
-    return 'TestDelayParams(proxyName: $proxyName, testUrl: $testUrl, timeout: $timeout)';
+    return 'TestDelayParams(proxyName: $proxyName, testUrl: $testUrl, timeout: $timeout, previewProfileId: $previewProfileId)';
 }
 
 
@@ -8013,7 +8315,7 @@ abstract mixin class _$TestDelayParamsCopyWith<$Res> implements $TestDelayParams
   factory _$TestDelayParamsCopyWith(_TestDelayParams value, $Res Function(_TestDelayParams) _then) = __$TestDelayParamsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'proxy-name') String proxyName,@JsonKey(name: 'test-url') String testUrl, int timeout
+@JsonKey(name: 'proxy-name') String proxyName,@JsonKey(name: 'test-url') String testUrl, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
 });
 
 
@@ -8030,12 +8332,13 @@ class __$TestDelayParamsCopyWithImpl<$Res>
 
 /// Create a copy of TestDelayParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? testUrl = null,Object? timeout = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? testUrl = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
   return _then(_TestDelayParams(
 proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
 as String,testUrl: null == testUrl ? _self.testUrl : testUrl // ignore: cast_nullable_to_non_nullable
 as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -8322,7 +8625,7 @@ as int?,
 /// @nodoc
 mixin _$OutboundIpParams {
 
-@JsonKey(name: 'proxy-name') String get proxyName; List<String> get urls; int get timeout;
+@JsonKey(name: 'proxy-name') String get proxyName; List<String> get urls; int get timeout;@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? get previewProfileId;
 /// Create a copy of OutboundIpParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -8336,20 +8639,20 @@ $OutboundIpParamsCopyWith<OutboundIpParams> get copyWith => _$OutboundIpParamsCo
 @override
 bool operator ==(Object other) {
   final _this = this as OutboundIpParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutboundIpParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&const DeepCollectionEquality().equals(other.urls, _this.urls)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutboundIpParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&const DeepCollectionEquality().equals(other.urls, _this.urls)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout)&&(identical(other.previewProfileId, _this.previewProfileId) || other.previewProfileId == _this.previewProfileId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as OutboundIpParams;
-  return Object.hash(runtimeType,_this.proxyName,const DeepCollectionEquality().hash(_this.urls),_this.timeout);
+  return Object.hash(runtimeType,_this.proxyName,const DeepCollectionEquality().hash(_this.urls),_this.timeout,_this.previewProfileId);
 }
 
 @override
 String toString() {
   final _this = this as OutboundIpParams;
-  return 'OutboundIpParams(proxyName: ${_this.proxyName}, urls: ${_this.urls}, timeout: ${_this.timeout})';
+  return 'OutboundIpParams(proxyName: ${_this.proxyName}, urls: ${_this.urls}, timeout: ${_this.timeout}, previewProfileId: ${_this.previewProfileId})';
 }
 
 
@@ -8360,7 +8663,7 @@ abstract mixin class $OutboundIpParamsCopyWith<$Res>  {
   factory $OutboundIpParamsCopyWith(OutboundIpParams value, $Res Function(OutboundIpParams) _then) = _$OutboundIpParamsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'proxy-name') String proxyName, List<String> urls, int timeout
+@JsonKey(name: 'proxy-name') String proxyName, List<String> urls, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
 });
 
 
@@ -8377,12 +8680,13 @@ class _$OutboundIpParamsCopyWithImpl<$Res>
 
 /// Create a copy of OutboundIpParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? urls = null,Object? timeout = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? urls = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
   return _then(OutboundIpParams(
 proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
 as String,urls: null == urls ? _self.urls : urls // ignore: cast_nullable_to_non_nullable
 as List<String>,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -8467,10 +8771,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OutboundIpParams() when $default != null:
-return $default(_that.proxyName,_that.urls,_that.timeout);case _:
+return $default(_that.proxyName,_that.urls,_that.timeout,_that.previewProfileId);case _:
   return orElse();
 
 }
@@ -8488,10 +8792,10 @@ return $default(_that.proxyName,_that.urls,_that.timeout);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)  $default,) {final _that = this;
 switch (_that) {
 case _OutboundIpParams():
-return $default(_that.proxyName,_that.urls,_that.timeout);case _:
+return $default(_that.proxyName,_that.urls,_that.timeout,_that.previewProfileId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -8508,10 +8812,10 @@ return $default(_that.proxyName,_that.urls,_that.timeout);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName,  List<String> urls,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,) {final _that = this;
 switch (_that) {
 case _OutboundIpParams() when $default != null:
-return $default(_that.proxyName,_that.urls,_that.timeout);case _:
+return $default(_that.proxyName,_that.urls,_that.timeout,_that.previewProfileId);case _:
   return null;
 
 }
@@ -8523,7 +8827,7 @@ return $default(_that.proxyName,_that.urls,_that.timeout);case _:
 @JsonSerializable()
 
 class _OutboundIpParams implements OutboundIpParams {
-  const _OutboundIpParams({@JsonKey(name: 'proxy-name') this.proxyName = '',  List<String> urls = const [], required this.timeout}): _urls = urls;
+  const _OutboundIpParams({@JsonKey(name: 'proxy-name') this.proxyName = '',  List<String> urls = const [], required this.timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false) this.previewProfileId}): _urls = urls;
   factory _OutboundIpParams.fromJson(Map<String, dynamic> json) => _$OutboundIpParamsFromJson(json);
 
 @override@JsonKey(name: 'proxy-name') final  String proxyName;
@@ -8535,6 +8839,7 @@ class _OutboundIpParams implements OutboundIpParams {
 }
 
 @override final  int timeout;
+@override@JsonKey(name: 'preview-profile-id', includeIfNull: false) final  int? previewProfileId;
 
 /// Create a copy of OutboundIpParams
 /// with the given fields replaced by the non-null parameter values.
@@ -8549,18 +8854,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutboundIpParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&const DeepCollectionEquality().equals(other.urls, _urls)&&(identical(other.timeout, timeout) || other.timeout == timeout));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutboundIpParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&const DeepCollectionEquality().equals(other.urls, _urls)&&(identical(other.timeout, timeout) || other.timeout == timeout)&&(identical(other.previewProfileId, previewProfileId) || other.previewProfileId == previewProfileId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,proxyName,const DeepCollectionEquality().hash(_urls),timeout);
+    return Object.hash(runtimeType,proxyName,const DeepCollectionEquality().hash(_urls),timeout,previewProfileId);
 }
 
 @override
 String toString() {
-    return 'OutboundIpParams(proxyName: $proxyName, urls: $urls, timeout: $timeout)';
+    return 'OutboundIpParams(proxyName: $proxyName, urls: $urls, timeout: $timeout, previewProfileId: $previewProfileId)';
 }
 
 
@@ -8571,7 +8876,7 @@ abstract mixin class _$OutboundIpParamsCopyWith<$Res> implements $OutboundIpPara
   factory _$OutboundIpParamsCopyWith(_OutboundIpParams value, $Res Function(_OutboundIpParams) _then) = __$OutboundIpParamsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'proxy-name') String proxyName, List<String> urls, int timeout
+@JsonKey(name: 'proxy-name') String proxyName, List<String> urls, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
 });
 
 
@@ -8588,12 +8893,13 @@ class __$OutboundIpParamsCopyWithImpl<$Res>
 
 /// Create a copy of OutboundIpParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? urls = null,Object? timeout = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? urls = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
   return _then(_OutboundIpParams(
 proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
 as String,urls: null == urls ? _self._urls : urls // ignore: cast_nullable_to_non_nullable
 as List<String>,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -9494,6 +9800,579 @@ as int,coreEpoch: null == coreEpoch ? _self.coreEpoch : coreEpoch // ignore: cas
 as int,routeVersion: null == routeVersion ? _self.routeVersion : routeVersion // ignore: cast_nullable_to_non_nullable
 as int,hits: null == hits ? _self._hits : hits // ignore: cast_nullable_to_non_nullable
 as List<RouteHit>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$GooglePurityParams {
+
+@JsonKey(name: 'proxy-name') String get proxyName; int get timeout;@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? get previewProfileId;
+/// Create a copy of GooglePurityParams
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GooglePurityParamsCopyWith<GooglePurityParams> get copyWith => _$GooglePurityParamsCopyWithImpl<GooglePurityParams>(this as GooglePurityParams, _$identity);
+
+  /// Serializes this GooglePurityParams to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as GooglePurityParams;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GooglePurityParams&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&(identical(other.timeout, _this.timeout) || other.timeout == _this.timeout)&&(identical(other.previewProfileId, _this.previewProfileId) || other.previewProfileId == _this.previewProfileId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as GooglePurityParams;
+  return Object.hash(runtimeType,_this.proxyName,_this.timeout,_this.previewProfileId);
+}
+
+@override
+String toString() {
+  final _this = this as GooglePurityParams;
+  return 'GooglePurityParams(proxyName: ${_this.proxyName}, timeout: ${_this.timeout}, previewProfileId: ${_this.previewProfileId})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $GooglePurityParamsCopyWith<$Res>  {
+  factory $GooglePurityParamsCopyWith(GooglePurityParams value, $Res Function(GooglePurityParams) _then) = _$GooglePurityParamsCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'proxy-name') String proxyName, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
+});
+
+
+
+
+}
+/// @nodoc
+class _$GooglePurityParamsCopyWithImpl<$Res>
+    implements $GooglePurityParamsCopyWith<$Res> {
+  _$GooglePurityParamsCopyWithImpl(this._self, this._then);
+
+  final GooglePurityParams _self;
+  final $Res Function(GooglePurityParams) _then;
+
+/// Create a copy of GooglePurityParams
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
+  return _then(GooglePurityParams(
+proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
+as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [GooglePurityParams].
+extension GooglePurityParamsPatterns on GooglePurityParams {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _GooglePurityParams value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _GooglePurityParams() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _GooglePurityParams value)  $default,){
+final _that = this;
+switch (_that) {
+case _GooglePurityParams():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _GooglePurityParams value)?  $default,){
+final _that = this;
+switch (_that) {
+case _GooglePurityParams() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _GooglePurityParams() when $default != null:
+return $default(_that.proxyName,_that.timeout,_that.previewProfileId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'proxy-name')  String proxyName,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)  $default,) {final _that = this;
+switch (_that) {
+case _GooglePurityParams():
+return $default(_that.proxyName,_that.timeout,_that.previewProfileId);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'proxy-name')  String proxyName,  int timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false)  int? previewProfileId)?  $default,) {final _that = this;
+switch (_that) {
+case _GooglePurityParams() when $default != null:
+return $default(_that.proxyName,_that.timeout,_that.previewProfileId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _GooglePurityParams implements GooglePurityParams {
+  const _GooglePurityParams({@JsonKey(name: 'proxy-name') this.proxyName = '', required this.timeout, @JsonKey(name: 'preview-profile-id', includeIfNull: false) this.previewProfileId});
+  factory _GooglePurityParams.fromJson(Map<String, dynamic> json) => _$GooglePurityParamsFromJson(json);
+
+@override@JsonKey(name: 'proxy-name') final  String proxyName;
+@override final  int timeout;
+@override@JsonKey(name: 'preview-profile-id', includeIfNull: false) final  int? previewProfileId;
+
+/// Create a copy of GooglePurityParams
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GooglePurityParamsCopyWith<_GooglePurityParams> get copyWith => __$GooglePurityParamsCopyWithImpl<_GooglePurityParams>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$GooglePurityParamsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GooglePurityParams&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.timeout, timeout) || other.timeout == timeout)&&(identical(other.previewProfileId, previewProfileId) || other.previewProfileId == previewProfileId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,proxyName,timeout,previewProfileId);
+}
+
+@override
+String toString() {
+    return 'GooglePurityParams(proxyName: $proxyName, timeout: $timeout, previewProfileId: $previewProfileId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$GooglePurityParamsCopyWith<$Res> implements $GooglePurityParamsCopyWith<$Res> {
+  factory _$GooglePurityParamsCopyWith(_GooglePurityParams value, $Res Function(_GooglePurityParams) _then) = __$GooglePurityParamsCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'proxy-name') String proxyName, int timeout,@JsonKey(name: 'preview-profile-id', includeIfNull: false) int? previewProfileId
+});
+
+
+
+
+}
+/// @nodoc
+class __$GooglePurityParamsCopyWithImpl<$Res>
+    implements _$GooglePurityParamsCopyWith<$Res> {
+  __$GooglePurityParamsCopyWithImpl(this._self, this._then);
+
+  final _GooglePurityParams _self;
+  final $Res Function(_GooglePurityParams) _then;
+
+/// Create a copy of GooglePurityParams
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? proxyName = null,Object? timeout = null,Object? previewProfileId = freezed,}) {
+  return _then(_GooglePurityParams(
+proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
+as String,timeout: null == timeout ? _self.timeout : timeout // ignore: cast_nullable_to_non_nullable
+as int,previewProfileId: freezed == previewProfileId ? _self.previewProfileId : previewProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$GooglePurityResult {
+
+ bool get reachable;@JsonKey(name: 'search-blocked') bool get searchBlocked;@JsonKey(name: 'youtube-bot-check') bool get youtubeBotCheck;@JsonKey(name: 'google-region') String get googleRegion;@JsonKey(name: 'gemini-available') bool? get geminiAvailable; int get delay; List<String> get chains; String? get error;
+/// Create a copy of GooglePurityResult
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GooglePurityResultCopyWith<GooglePurityResult> get copyWith => _$GooglePurityResultCopyWithImpl<GooglePurityResult>(this as GooglePurityResult, _$identity);
+
+  /// Serializes this GooglePurityResult to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as GooglePurityResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GooglePurityResult&&(identical(other.reachable, _this.reachable) || other.reachable == _this.reachable)&&(identical(other.searchBlocked, _this.searchBlocked) || other.searchBlocked == _this.searchBlocked)&&(identical(other.youtubeBotCheck, _this.youtubeBotCheck) || other.youtubeBotCheck == _this.youtubeBotCheck)&&(identical(other.googleRegion, _this.googleRegion) || other.googleRegion == _this.googleRegion)&&(identical(other.geminiAvailable, _this.geminiAvailable) || other.geminiAvailable == _this.geminiAvailable)&&(identical(other.delay, _this.delay) || other.delay == _this.delay)&&const DeepCollectionEquality().equals(other.chains, _this.chains)&&(identical(other.error, _this.error) || other.error == _this.error));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as GooglePurityResult;
+  return Object.hash(runtimeType,_this.reachable,_this.searchBlocked,_this.youtubeBotCheck,_this.googleRegion,_this.geminiAvailable,_this.delay,const DeepCollectionEquality().hash(_this.chains),_this.error);
+}
+
+@override
+String toString() {
+  final _this = this as GooglePurityResult;
+  return 'GooglePurityResult(reachable: ${_this.reachable}, searchBlocked: ${_this.searchBlocked}, youtubeBotCheck: ${_this.youtubeBotCheck}, googleRegion: ${_this.googleRegion}, geminiAvailable: ${_this.geminiAvailable}, delay: ${_this.delay}, chains: ${_this.chains}, error: ${_this.error})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $GooglePurityResultCopyWith<$Res>  {
+  factory $GooglePurityResultCopyWith(GooglePurityResult value, $Res Function(GooglePurityResult) _then) = _$GooglePurityResultCopyWithImpl;
+@useResult
+$Res call({
+ bool reachable,@JsonKey(name: 'search-blocked') bool searchBlocked,@JsonKey(name: 'youtube-bot-check') bool youtubeBotCheck,@JsonKey(name: 'google-region') String googleRegion,@JsonKey(name: 'gemini-available') bool? geminiAvailable, int delay, List<String> chains, String? error
+});
+
+
+
+
+}
+/// @nodoc
+class _$GooglePurityResultCopyWithImpl<$Res>
+    implements $GooglePurityResultCopyWith<$Res> {
+  _$GooglePurityResultCopyWithImpl(this._self, this._then);
+
+  final GooglePurityResult _self;
+  final $Res Function(GooglePurityResult) _then;
+
+/// Create a copy of GooglePurityResult
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? reachable = null,Object? searchBlocked = null,Object? youtubeBotCheck = null,Object? googleRegion = null,Object? geminiAvailable = freezed,Object? delay = null,Object? chains = null,Object? error = freezed,}) {
+  return _then(GooglePurityResult(
+reachable: null == reachable ? _self.reachable : reachable // ignore: cast_nullable_to_non_nullable
+as bool,searchBlocked: null == searchBlocked ? _self.searchBlocked : searchBlocked // ignore: cast_nullable_to_non_nullable
+as bool,youtubeBotCheck: null == youtubeBotCheck ? _self.youtubeBotCheck : youtubeBotCheck // ignore: cast_nullable_to_non_nullable
+as bool,googleRegion: null == googleRegion ? _self.googleRegion : googleRegion // ignore: cast_nullable_to_non_nullable
+as String,geminiAvailable: freezed == geminiAvailable ? _self.geminiAvailable : geminiAvailable // ignore: cast_nullable_to_non_nullable
+as bool?,delay: null == delay ? _self.delay : delay // ignore: cast_nullable_to_non_nullable
+as int,chains: null == chains ? _self.chains : chains // ignore: cast_nullable_to_non_nullable
+as List<String>,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [GooglePurityResult].
+extension GooglePurityResultPatterns on GooglePurityResult {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _GooglePurityResult value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _GooglePurityResult() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _GooglePurityResult value)  $default,){
+final _that = this;
+switch (_that) {
+case _GooglePurityResult():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _GooglePurityResult value)?  $default,){
+final _that = this;
+switch (_that) {
+case _GooglePurityResult() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool reachable, @JsonKey(name: 'search-blocked')  bool searchBlocked, @JsonKey(name: 'youtube-bot-check')  bool youtubeBotCheck, @JsonKey(name: 'google-region')  String googleRegion, @JsonKey(name: 'gemini-available')  bool? geminiAvailable,  int delay,  List<String> chains,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _GooglePurityResult() when $default != null:
+return $default(_that.reachable,_that.searchBlocked,_that.youtubeBotCheck,_that.googleRegion,_that.geminiAvailable,_that.delay,_that.chains,_that.error);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool reachable, @JsonKey(name: 'search-blocked')  bool searchBlocked, @JsonKey(name: 'youtube-bot-check')  bool youtubeBotCheck, @JsonKey(name: 'google-region')  String googleRegion, @JsonKey(name: 'gemini-available')  bool? geminiAvailable,  int delay,  List<String> chains,  String? error)  $default,) {final _that = this;
+switch (_that) {
+case _GooglePurityResult():
+return $default(_that.reachable,_that.searchBlocked,_that.youtubeBotCheck,_that.googleRegion,_that.geminiAvailable,_that.delay,_that.chains,_that.error);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool reachable, @JsonKey(name: 'search-blocked')  bool searchBlocked, @JsonKey(name: 'youtube-bot-check')  bool youtubeBotCheck, @JsonKey(name: 'google-region')  String googleRegion, @JsonKey(name: 'gemini-available')  bool? geminiAvailable,  int delay,  List<String> chains,  String? error)?  $default,) {final _that = this;
+switch (_that) {
+case _GooglePurityResult() when $default != null:
+return $default(_that.reachable,_that.searchBlocked,_that.youtubeBotCheck,_that.googleRegion,_that.geminiAvailable,_that.delay,_that.chains,_that.error);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _GooglePurityResult implements GooglePurityResult {
+  const _GooglePurityResult({this.reachable = false, @JsonKey(name: 'search-blocked') this.searchBlocked = false, @JsonKey(name: 'youtube-bot-check') this.youtubeBotCheck = false, @JsonKey(name: 'google-region') this.googleRegion = '', @JsonKey(name: 'gemini-available') this.geminiAvailable, this.delay = 0,  List<String> chains = const [], this.error}): _chains = chains;
+  factory _GooglePurityResult.fromJson(Map<String, dynamic> json) => _$GooglePurityResultFromJson(json);
+
+@override@JsonKey() final  bool reachable;
+@override@JsonKey(name: 'search-blocked') final  bool searchBlocked;
+@override@JsonKey(name: 'youtube-bot-check') final  bool youtubeBotCheck;
+@override@JsonKey(name: 'google-region') final  String googleRegion;
+@override@JsonKey(name: 'gemini-available') final  bool? geminiAvailable;
+@override@JsonKey() final  int delay;
+ final  List<String> _chains;
+@override@JsonKey() List<String> get chains {
+  if (_chains is EqualUnmodifiableListView) return _chains;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_chains);
+}
+
+@override final  String? error;
+
+/// Create a copy of GooglePurityResult
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GooglePurityResultCopyWith<_GooglePurityResult> get copyWith => __$GooglePurityResultCopyWithImpl<_GooglePurityResult>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$GooglePurityResultToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GooglePurityResult&&(identical(other.reachable, reachable) || other.reachable == reachable)&&(identical(other.searchBlocked, searchBlocked) || other.searchBlocked == searchBlocked)&&(identical(other.youtubeBotCheck, youtubeBotCheck) || other.youtubeBotCheck == youtubeBotCheck)&&(identical(other.googleRegion, googleRegion) || other.googleRegion == googleRegion)&&(identical(other.geminiAvailable, geminiAvailable) || other.geminiAvailable == geminiAvailable)&&(identical(other.delay, delay) || other.delay == delay)&&const DeepCollectionEquality().equals(other.chains, _chains)&&(identical(other.error, error) || other.error == error));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,reachable,searchBlocked,youtubeBotCheck,googleRegion,geminiAvailable,delay,const DeepCollectionEquality().hash(_chains),error);
+}
+
+@override
+String toString() {
+    return 'GooglePurityResult(reachable: $reachable, searchBlocked: $searchBlocked, youtubeBotCheck: $youtubeBotCheck, googleRegion: $googleRegion, geminiAvailable: $geminiAvailable, delay: $delay, chains: $chains, error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$GooglePurityResultCopyWith<$Res> implements $GooglePurityResultCopyWith<$Res> {
+  factory _$GooglePurityResultCopyWith(_GooglePurityResult value, $Res Function(_GooglePurityResult) _then) = __$GooglePurityResultCopyWithImpl;
+@override @useResult
+$Res call({
+ bool reachable,@JsonKey(name: 'search-blocked') bool searchBlocked,@JsonKey(name: 'youtube-bot-check') bool youtubeBotCheck,@JsonKey(name: 'google-region') String googleRegion,@JsonKey(name: 'gemini-available') bool? geminiAvailable, int delay, List<String> chains, String? error
+});
+
+
+
+
+}
+/// @nodoc
+class __$GooglePurityResultCopyWithImpl<$Res>
+    implements _$GooglePurityResultCopyWith<$Res> {
+  __$GooglePurityResultCopyWithImpl(this._self, this._then);
+
+  final _GooglePurityResult _self;
+  final $Res Function(_GooglePurityResult) _then;
+
+/// Create a copy of GooglePurityResult
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? reachable = null,Object? searchBlocked = null,Object? youtubeBotCheck = null,Object? googleRegion = null,Object? geminiAvailable = freezed,Object? delay = null,Object? chains = null,Object? error = freezed,}) {
+  return _then(_GooglePurityResult(
+reachable: null == reachable ? _self.reachable : reachable // ignore: cast_nullable_to_non_nullable
+as bool,searchBlocked: null == searchBlocked ? _self.searchBlocked : searchBlocked // ignore: cast_nullable_to_non_nullable
+as bool,youtubeBotCheck: null == youtubeBotCheck ? _self.youtubeBotCheck : youtubeBotCheck // ignore: cast_nullable_to_non_nullable
+as bool,googleRegion: null == googleRegion ? _self.googleRegion : googleRegion // ignore: cast_nullable_to_non_nullable
+as String,geminiAvailable: freezed == geminiAvailable ? _self.geminiAvailable : geminiAvailable // ignore: cast_nullable_to_non_nullable
+as bool?,delay: null == delay ? _self.delay : delay // ignore: cast_nullable_to_non_nullable
+as int,chains: null == chains ? _self._chains : chains // ignore: cast_nullable_to_non_nullable
+as List<String>,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -43,6 +43,10 @@ PageLabel shownPageLabelOf(
       navigationItems.any((item) => item.label == pageLabel)) {
     return pageLabel;
   }
+  if (pageLabel == PageLabel.profiles &&
+      navigationItems.any((item) => item.label == PageLabel.proxies)) {
+    return PageLabel.proxies;
+  }
   return navigationItems.first.label;
 }
 

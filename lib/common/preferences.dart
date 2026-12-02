@@ -179,6 +179,176 @@ class Preferences {
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
   }
 
+  Future<Map<String, Object?>?> getProxyGroupViewPrefs() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(proxyGroupViewPrefsKey);
+      if (raw == null || raw.isEmpty) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is Map) {
+        return decoded.cast<String, Object?>();
+      }
+      return null;
+    } catch (e) {
+      commonPrint.log(
+        'getProxyGroupViewPrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveProxyGroupViewPrefs(Map<String, Object?> data) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (data.isEmpty) {
+        await sharedPreferencesIns?.remove(proxyGroupViewPrefsKey);
+      } else {
+        await sharedPreferencesIns?.setString(
+          proxyGroupViewPrefsKey,
+          json.encode(data),
+        );
+      }
+    } catch (e) {
+      commonPrint.log(
+        'saveProxyGroupViewPrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<Map<int, bool>?> getAiDualTrackProfilePrefs() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(aiDualTrackProfilePrefsKey);
+      if (raw == null || raw.isEmpty) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      final result = <int, bool>{};
+      for (final entry in decoded.entries) {
+        final id = int.tryParse(entry.key.toString());
+        final value = entry.value;
+        if (id != null && value is bool) {
+          result[id] = value;
+        }
+      }
+      return result;
+    } catch (e) {
+      commonPrint.log(
+        'getAiDualTrackProfilePrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveAiDualTrackProfilePrefs(Map<int, bool> data) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (data.isEmpty) {
+        await sharedPreferencesIns?.remove(aiDualTrackProfilePrefsKey);
+      } else {
+        await sharedPreferencesIns?.setString(
+          aiDualTrackProfilePrefsKey,
+          json.encode({
+            for (final entry in data.entries) '${entry.key}': entry.value,
+          }),
+        );
+      }
+    } catch (e) {
+      commonPrint.log(
+        'saveAiDualTrackProfilePrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<Map<String, Object?>?> getAiAutoProbePrefs() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(aiAutoProbePrefsKey);
+      if (raw == null || raw.isEmpty) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      return decoded.cast<String, Object?>();
+    } catch (e) {
+      commonPrint.log(
+        'getAiAutoProbePrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveAiAutoProbePrefs(Map<String, Object?> data) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (data.isEmpty) {
+        await sharedPreferencesIns?.remove(aiAutoProbePrefsKey);
+      } else {
+        await sharedPreferencesIns?.setString(
+          aiAutoProbePrefsKey,
+          json.encode(data),
+        );
+      }
+    } catch (e) {
+      commonPrint.log(
+        'saveAiAutoProbePrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<Map<String, Object?>?> getSpeedTestConfig() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(speedTestConfigKey);
+      if (raw == null || raw.isEmpty) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      return decoded.cast<String, Object?>();
+    } catch (e) {
+      commonPrint.log(
+        'getSpeedTestConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveSpeedTestConfig(Map<String, Object?> data) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (data.isEmpty) {
+        await sharedPreferencesIns?.remove(speedTestConfigKey);
+      } else {
+        await sharedPreferencesIns?.setString(
+          speedTestConfigKey,
+          json.encode(data),
+        );
+      }
+    } catch (e) {
+      commonPrint.log(
+        'saveSpeedTestConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();

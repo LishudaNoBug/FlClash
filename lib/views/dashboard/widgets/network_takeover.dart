@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -63,6 +65,7 @@ class _TakeoverRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
     final systemProxy = kind == TakeoverSwitch.systemProxy;
     final title = _titleOf(context, kind);
     final value = systemProxy
@@ -70,20 +73,42 @@ class _TakeoverRow extends ConsumerWidget {
         : ref.watch(
             patchClashConfigProvider.select((state) => state.tun.enable),
           );
+    final tunConflicts = systemProxy
+        ? const <String>[]
+        : ref.watch(externalTunConflictsProvider);
+    final hasTunConflict = !systemProxy && value && tunConflicts.isNotEmpty;
     final on = systemProxy
         ? appLocalizations.portValue(
             ref.watch(
               patchClashConfigProvider.select((state) => state.mixedPort),
             ),
           )
+        : hasTunConflict
+        ? appLocalizations.tunConflictTileSubtitle(tunConflicts.join(' / '))
         : appLocalizations.enabled;
-    void change(bool value) => systemProxy
-        ? ref
-              .read(networkSettingProvider.notifier)
-              .update((state) => state.copyWith(systemProxy: value))
-        : ref
-              .read(patchClashConfigProvider.notifier)
-              .update((state) => state.copyWith.tun(enable: value));
+    void change(bool next) {
+      if (systemProxy) {
+        ref
+            .read(networkSettingProvider.notifier)
+            .update((state) => state.copyWith(systemProxy: next));
+        if (next && !ref.read(isStartProvider) && !ref.read(safeModeProvider)) {
+          dialogs.showBanner(
+            appLocalizations.proxyNotStartedTakeoverBanner(title),
+            level: BannerLevel.warning,
+            onTap: () =>
+                ref.read(commonActionProvider.notifier).toggleRunning(),
+          );
+        }
+      } else {
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .update((state) => state.copyWith.tun(enable: next));
+        if (next && !ref.read(safeModeProvider)) {
+          unawaited(_notifyAfterTunEnabled(ref, title));
+        }
+      }
+    }
+
     return DashboardSwitchRow(
       glyph: systemProxy ? AppGlyphs.shuffle : AppGlyphs.vpn,
       title: title,
@@ -92,6 +117,7 @@ class _TakeoverRow extends ConsumerWidget {
                 ? on
                 : appLocalizations.disabled
           : null,
+      subtitleColor: hasTunConflict ? colorScheme.warning : null,
       value: value,
       iconSize: metrics.icon,
       padding: showIcon
@@ -100,8 +126,30 @@ class _TakeoverRow extends ConsumerWidget {
       radius: metrics.radius,
       color: color,
       showIcon: showIcon,
-      onTap: () => change(!value),
       onChanged: change,
+    );
+  }
+}
+
+Future<void> _notifyAfterTunEnabled(WidgetRef ref, String title) async {
+  final conflicts = await ref
+      .read(externalTunConflictsProvider.notifier)
+      .refresh();
+  if (!ref.context.mounted) {
+    return;
+  }
+  if (conflicts.isNotEmpty) {
+    dialogs.showBanner(
+      currentAppLocalizations.tunConflictBanner(conflicts.join(' / ')),
+      level: BannerLevel.warning,
+    );
+    return;
+  }
+  if (!ref.read(isStartProvider)) {
+    dialogs.showBanner(
+      currentAppLocalizations.proxyNotStartedTakeoverBanner(title),
+      level: BannerLevel.warning,
+      onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
     );
   }
 }

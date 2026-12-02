@@ -11,6 +11,7 @@ import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/disclaimer.dart';
@@ -131,10 +132,73 @@ class Bootstrap {
         );
     final profiles = await database.profilesDao.query().get();
     container.read(profilesProvider.notifier).reorder(profiles);
-    loadAppLocalizations(
-      getLocaleForString(config.appSettingProps.locale) ??
-          WidgetsBinding.instance.platformDispatcher.locale,
-    );
+    unawaited(container.read(speedHistoryProvider.notifier).load());
+    try {
+      final savedGroupPrefs = await preferences.getProxyGroupViewPrefs();
+      if (savedGroupPrefs != null && savedGroupPrefs.isNotEmpty) {
+        container
+            .read(proxyGroupPrefsProvider.notifier)
+            .seed(ProxyGroupPrefsState.fromJson(savedGroupPrefs));
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved proxy group prefs: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    try {
+      final savedAiPrefs = await preferences.getAiDualTrackProfilePrefs();
+      if (savedAiPrefs != null && savedAiPrefs.isNotEmpty) {
+        container
+            .read(aiDualTrackProfilePrefsProvider.notifier)
+            .seed(savedAiPrefs);
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved AI dual-track prefs: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    try {
+      final savedAutoProbe = await preferences.getAiAutoProbePrefs();
+      if (savedAutoProbe != null && savedAutoProbe.isNotEmpty) {
+        container
+            .read(aiAutoProbeProvider.notifier)
+            .seed(AiAutoProbeState.fromJson(savedAutoProbe));
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved AI auto-probe prefs: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    try {
+      final savedSpeedConfig = await preferences.getSpeedTestConfig();
+      if (savedSpeedConfig != null && savedSpeedConfig.isNotEmpty) {
+        container
+            .read(speedTestConfigProvider.notifier)
+            .seed(SpeedTestConfig.fromJson(savedSpeedConfig));
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved speedtest config: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    try {
+      final purities = await database.proxyPuritiesDao.allFresh(
+        container.read(ipQualityMaxAgeProvider),
+      );
+      if (purities.isNotEmpty) {
+        container.read(purityDataSourceProvider.notifier).setPurities(purities);
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved proxy purities: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    loadAppLocalizations(const Locale('zh'));
     await window?.init(version, config.windowProps);
     if (system.isAndroid) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -158,7 +222,6 @@ class Bootstrap {
       _container.read(profilesActionProvider.notifier).autoUpdateProfiles(),
     );
     unawaited(clearUpdateDownloads());
-    unawaited(_container.read(commonActionProvider.notifier).autoCheckUpdate());
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );

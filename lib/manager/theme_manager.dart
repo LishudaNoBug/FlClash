@@ -15,13 +15,12 @@ import '../providers/state.dart';
 final _appThemes = <Brightness, ({Object inputs, ThemeData theme})>{};
 
 ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
-  final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final fontFamily = ref.watch(
     themeSettingProvider.select((state) => state.fontFamily),
   );
   final colorScheme = ref.watch(genColorSchemeProvider(brightness));
   final locales = [
-    ?getLocaleForString(locale),
+    const Locale('zh'),
     ...WidgetsBinding.instance.platformDispatcher.locales,
   ];
   final inputs = (

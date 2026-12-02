@@ -44,6 +44,7 @@ class InitErrorApp extends StatelessWidget {
         AppUiLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
+      locale: const Locale('zh'),
       supportedLocales: AppLocalizations.supportedLocales,
       home: InitErrorScreen(
         error: error,

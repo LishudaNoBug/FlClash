@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/state.dart';
@@ -9,13 +11,16 @@ const proxyGridSpacing = 8.0;
 double get listHeaderHeight {
   final measure = globalState.measure;
   return 20 +
-      measure.textHeight(AppTextStyle.callout) +
-      2 +
-      measure.textHeight(AppTextStyle.caption1) +
+      measure.textHeight(AppTextStyle.headline) +
+      6 +
+      max(
+        measure.textHeight(AppTextStyle.caption1),
+        measure.textHeight(AppTextStyle.caption2) + 6,
+      ) +
       2;
 }
 
-double getItemHeight(ProxyCardType proxyCardType) {
+double getItemHeight(ProxyCardType proxyCardType, {bool showPurity = false}) {
   final measure = globalState.measure;
   final baseHeight =
       16 +
@@ -23,17 +28,21 @@ double getItemHeight(ProxyCardType proxyCardType) {
       measure.textHeight(AppTextStyle.footnote) +
       8 +
       4;
-  return switch (proxyCardType) {
+  final height = switch (proxyCardType) {
     ProxyCardType.loose =>
       baseHeight + measure.textHeight(AppTextStyle.caption2) + 6,
     ProxyCardType.standard => baseHeight,
     ProxyCardType.compact =>
       baseHeight - measure.textHeight(AppTextStyle.subheadline),
   };
+  if (!showPurity) {
+    return height;
+  }
+  return height + measure.textHeight(AppTextStyle.caption2) + 10;
 }
 
-double getRowExtent(ProxyCardType proxyCardType) =>
-    getItemHeight(proxyCardType) + proxyGridSpacing;
+double getRowExtent(ProxyCardType proxyCardType, {bool showPurity = false}) =>
+    getItemHeight(proxyCardType, showPurity: showPurity) + proxyGridSpacing;
 
 class GroupOffsets {
   const GroupOffsets(this.groups, this.offsets);

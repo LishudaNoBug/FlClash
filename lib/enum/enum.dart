@@ -113,6 +113,8 @@ extension GroupTypeExtension on GroupType {
 
 enum DelayTestPhase { queued, running }
 
+enum PurityTestPhase { queued, running }
+
 enum Mode { rule, global, direct }
 
 enum ViewMode { mobile, laptop, desktop }
@@ -169,7 +171,28 @@ enum TrafficUnit { B, KB, MB, GB, TB }
 
 enum NavigationItemMode { mobile, desktop, more, moreFull }
 
-enum ProxiesSortType { none, delay, name }
+enum ProxiesSortType {
+  none,
+  antigravityDelay,
+  geminiDelay,
+  codexDelay,
+  delay,
+  downloadSpeed,
+  uploadSpeed,
+  name,
+  purity;
+
+  bool get isAiDelaySort =>
+      this == ProxiesSortType.antigravityDelay ||
+      this == ProxiesSortType.geminiDelay ||
+      this == ProxiesSortType.codexDelay;
+
+  bool get isSpeedSort =>
+      this == ProxiesSortType.downloadSpeed ||
+      this == ProxiesSortType.uploadSpeed;
+}
+
+enum AiTier { s, a, f }
 
 enum TunStack { gvisor, system, mixed, mips }
 
@@ -481,7 +504,8 @@ enum IpQualitySource {
   ipQuery('ipquery.io'),
   ipLocate('iplocate.io'),
   proxyCheck('proxycheck.io'),
-  ipApiIs('ipapi.is');
+  ipApiIs('ipapi.is'),
+  scamalytics('scamalytics.com');
 
   const IpQualitySource(this.label);
 
@@ -873,6 +897,19 @@ enum CoreStatus { connecting, connected, disconnected }
 enum RequestFeed { recent, live }
 
 enum UpdatingScope { core, local }
+
+/// Six-state AI gateway diagnostic status inspired by UnlockTests / RelayPulse /
+/// google-product-routing (distinguishes region block, WAF/risk, 429 rate-limit,
+/// degraded stability, and transient unknown from hard failures).
+enum AiGatewayStatus {
+  available,
+  degraded,
+  regionBlocked,
+  wafBlocked,
+  rateLimited,
+  slowFiltered,
+  unknown,
+}
 
 /// Why the Android service gave up a start, by the code `ServiceStateMachine`
 /// sends with its stopped report.

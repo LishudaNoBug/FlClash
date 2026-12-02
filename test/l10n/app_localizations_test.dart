@@ -4,21 +4,22 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('load resolves accessors for every supported locale', () async {
-    for (final locale in AppLocalizations.supportedLocales) {
-      final appLocalizations = loadAppLocalizations(locale);
+  test('only Chinese locale is supported and loaded', () {
+    expect(AppLocalizations.supportedLocales, const [Locale('zh')]);
 
-      expect(currentAppLocalizations.localeName, appLocalizations.localeName);
-      expect(appLocalizations.dashboard, isNotEmpty);
-      expect(appLocalizations.proxies, isNotEmpty);
-      expect(appLocalizations.settings, isNotEmpty);
-      expect(appLocalizations.secondsCount(30), contains('30'));
-      expect(appLocalizations.geoUpdated('geoip'), contains('geoip'));
-    }
+    final appLocalizations = loadAppLocalizations(const Locale('zh'));
+    expect(appLocalizations.localeName, 'zh');
+    expect(currentAppLocalizations.localeName, 'zh');
+    expect(appLocalizations.dashboard, '仪表盘');
+    expect(appLocalizations.proxies, '代理');
+    expect(appLocalizations.settings, '设置');
+    expect(appLocalizations.secondsCount(30), contains('30'));
+    expect(appLocalizations.geoUpdated('geoip'), contains('geoip'));
   });
 
-  test('delegate recognizes only supported locales', () {
-    expect(AppLocalizations.delegate.isSupported(const Locale('en')), isTrue);
+  test('delegate recognizes only Chinese locale', () {
+    expect(AppLocalizations.delegate.isSupported(const Locale('zh')), isTrue);
+    expect(AppLocalizations.delegate.isSupported(const Locale('en')), isFalse);
     expect(AppLocalizations.delegate.isSupported(const Locale('de')), isFalse);
     expect(
       AppLocalizations.delegate.shouldReload(AppLocalizations.delegate),

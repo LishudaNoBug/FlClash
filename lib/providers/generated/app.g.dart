@@ -1510,7 +1510,7 @@ final class CurrentPageLabelProvider
   }
 }
 
-String _$currentPageLabelHash() => r'ccdbe5d0e0d2c324f74b3e2086d3e581740dd9bf';
+String _$currentPageLabelHash() => r'c276aa4aa1a76b7e738ba2cd145a162f47576c72';
 
 abstract class _$CurrentPageLabel extends $Notifier<PageLabel> {
   PageLabel build();
@@ -1846,6 +1846,186 @@ abstract class _$DelayTestingGroups extends $Notifier<Set<String>> {
   }
 }
 
+@ProviderFor(PurityDataSource)
+final purityDataSourceProvider = PurityDataSourceProvider._();
+
+final class PurityDataSourceProvider
+    extends
+        $NotifierProvider<
+          PurityDataSource,
+          Map<int, Map<String, ProxyPurity>>
+        > {
+  PurityDataSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'purityDataSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$purityDataSourceHash();
+
+  @$internal
+  @override
+  PurityDataSource create() => PurityDataSource();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<int, Map<String, ProxyPurity>> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<int, Map<String, ProxyPurity>>>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$purityDataSourceHash() => r'233787b352b809be9cc03386fac8f9c09a812094';
+
+abstract class _$PurityDataSource
+    extends $Notifier<Map<int, Map<String, ProxyPurity>>> {
+  Map<int, Map<String, ProxyPurity>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              Map<int, Map<String, ProxyPurity>>,
+              Map<int, Map<String, ProxyPurity>>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                Map<int, Map<String, ProxyPurity>>,
+                Map<int, Map<String, ProxyPurity>>
+              >,
+              Map<int, Map<String, ProxyPurity>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(PendingPurityTests)
+final pendingPurityTestsProvider = PendingPurityTestsProvider._();
+
+final class PendingPurityTestsProvider
+    extends
+        $NotifierProvider<PendingPurityTests, Map<String, PurityTestPhase>> {
+  PendingPurityTestsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingPurityTestsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingPurityTestsHash();
+
+  @$internal
+  @override
+  PendingPurityTests create() => PendingPurityTests();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<String, PurityTestPhase> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<String, PurityTestPhase>>(value),
+    );
+  }
+}
+
+String _$pendingPurityTestsHash() =>
+    r'641a1d8151f4cfb1adf69fffca1903e6028eb7b3';
+
+abstract class _$PendingPurityTests
+    extends $Notifier<Map<String, PurityTestPhase>> {
+  Map<String, PurityTestPhase> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<Map<String, PurityTestPhase>, Map<String, PurityTestPhase>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                Map<String, PurityTestPhase>,
+                Map<String, PurityTestPhase>
+              >,
+              Map<String, PurityTestPhase>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(PurityTestingGroups)
+final purityTestingGroupsProvider = PurityTestingGroupsProvider._();
+
+final class PurityTestingGroupsProvider
+    extends $NotifierProvider<PurityTestingGroups, Set<String>> {
+  PurityTestingGroupsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'purityTestingGroupsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$purityTestingGroupsHash();
+
+  @$internal
+  @override
+  PurityTestingGroups create() => PurityTestingGroups();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+}
+
+String _$purityTestingGroupsHash() =>
+    r'9e94ce6f9851d4ba98d95ea32363c9ac70626f96';
+
+abstract class _$PurityTestingGroups extends $Notifier<Set<String>> {
+  Set<String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(HotKeyFailures)
 final hotKeyFailuresProvider = HotKeyFailuresProvider._();
 
@@ -2143,6 +2323,58 @@ abstract class _$Query extends $Notifier<String> {
               Object?
             >;
     return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
+@ProviderFor(ProxiesFilter)
+final proxiesFilterProvider = ProxiesFilterProvider._();
+
+final class ProxiesFilterProvider
+    extends $NotifierProvider<ProxiesFilter, ProxyFilter> {
+  ProxiesFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'proxiesFilterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$proxiesFilterHash();
+
+  @$internal
+  @override
+  ProxiesFilter create() => ProxiesFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ProxyFilter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProxyFilter>(value),
+    );
+  }
+}
+
+String _$proxiesFilterHash() => r'81b3d0dcfec9bb56ae33872268965184503b10ae';
+
+abstract class _$ProxiesFilter extends $Notifier<ProxyFilter> {
+  ProxyFilter build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<ProxyFilter, ProxyFilter>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<ProxyFilter, ProxyFilter>,
+              ProxyFilter,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
   }
 }
 

@@ -30,6 +30,26 @@ Future<T?> showNestedSheet<T>(
   );
 }
 
+Future<T?> showNestedBottomSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  List<double> detents = snapSheetDetents,
+}) {
+  if (isSheetPage(context)) {
+    return Navigator.of(context).push(PagedSheetRoute<T>(builder: builder));
+  }
+  final navigator = sheetNavigatorOf(context);
+  return navigator.push(
+    SnapSheetRoute<T>(
+      builder: (sheetContext, _) => NestedPagedSheet(builder: builder),
+      detents: detents,
+      fitsContent: true,
+      sheetBarrierColor: context.colorScheme.modalScrim,
+      barrierLabel: UiLocalizations.of(context).close,
+    ),
+  );
+}
+
 Future<T?> showNestedExtend<T>(
   BuildContext context, {
   required WidgetBuilder builder,

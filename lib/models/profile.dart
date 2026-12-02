@@ -67,6 +67,7 @@ abstract class Profile with _$Profile {
     required int id,
     @Default(ProfileType.file) ProfileType type,
     @Default('') String label,
+    @Default('') String hoverText,
     String? currentGroupName,
     @Default('') String url,
     @Default('') String ageSecretKey,

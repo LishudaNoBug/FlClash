@@ -44,14 +44,10 @@ SelfUpdateAsset? get selfUpdateAsset => resolveSelfUpdateAsset();
 @visibleForTesting
 Future<bool> Function(Uri uri) launchReleasePage = launchUrl;
 
-Future<bool> openReleasePage() {
-  return launchReleasePage(
-    Uri.https('github.com', '/$repository/releases/latest'),
-  );
-}
+Future<bool> openReleasePage() async => false;
 
 Uri releaseAssetUri(String tag, String name) {
-  return Uri.https('github.com', '/$repository/releases/download/$tag/$name');
+  throw UnsupportedError('App self-update is disabled');
 }
 
 Future<String> fileSha256(String path) {

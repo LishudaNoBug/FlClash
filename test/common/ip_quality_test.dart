@@ -395,4 +395,105 @@ void main() {
       ),
     );
   });
+
+  group('purity multi-source report', () {
+    test('parseScamalyticsReport extracts score, blacklist and flags', () {
+      const html = '''
+        <div>Fraud Score: 53</div>
+        <pre>"is_blacklisted_external": true</pre>
+        <table>
+          <tr><th>ISP Name</th><td>Psychz Networks</td></tr>
+          <tr><th>Organization Name</th><td>TELUS</td></tr>
+          <tr><th>Anonymizing VPN</th><td>Yes</td></tr>
+          <tr><th>Server</th><td>No</td></tr>
+          <tr><th>Public Proxy</th><td>No</td></tr>
+          <tr><th>Web Proxy</th><td>No</td></tr>
+          <tr><th>Tor Exit Node</th><td>No</td></tr>
+        </table>
+      ''';
+      final report = parseScamalyticsReport(html);
+      expect(report, isNotNull);
+      expect(report!.riskScore, 53);
+      expect(report.isBlacklisted, isTrue);
+      expect(report.isVpn, isTrue);
+      expect(report.isServer, isFalse);
+      expect(report.isp, 'Psychz Networks');
+    });
+
+    test(
+      'mergeIpQualityReports fuses risk flags and keeps source breakdown',
+      () {
+        final merged = mergeIpQualityReports(_ip, const [
+          IpQualitySourceReport(
+            source: IpQualitySource.ipApiCom,
+            isp: 'AT&T Enterprises, LLC',
+            countryCode: 'US',
+            asn: 7018,
+            isProxy: false,
+          ),
+          IpQualitySourceReport(
+            source: IpQualitySource.proxyCheck,
+            type: IpType.business,
+            organization: 'CoreNode Innovations LLC',
+            isp: 'AT&T Enterprises, LLC',
+            asn: 7018,
+            riskScore: 0,
+          ),
+          IpQualitySourceReport(
+            source: IpQualitySource.scamalytics,
+            isServer: true,
+            riskScore: 12,
+          ),
+        ]);
+        expect(merged.type, IpType.business);
+        expect(merged.countryCode, 'US');
+        expect(merged.asn, 7018);
+        expect(merged.isServer, isTrue);
+        expect(merged.riskScore, 12);
+        expect(merged.scamalyticsScore, 12);
+        expect(merged.sourceReports, hasLength(3));
+      },
+    );
+
+    test(
+      'mergeIpQualityReports ignores noisy single-source ip-api proxy false positives and tracks RDAP native vs broadcast',
+      () {
+        final cleanRes = mergeIpQualityReports(_ip, const [
+          IpQualitySourceReport(
+            source: IpQualitySource.ipApiCom,
+            countryCode: 'US',
+            isProxy: true, // noisy single-source false positive
+          ),
+          IpQualitySourceReport(
+            source: IpQualitySource.ipApiIs,
+            type: IpType.residential,
+            countryCode: 'US',
+            isProxy: false,
+            isVpn: false,
+          ),
+          IpQualitySourceReport(
+            source: IpQualitySource.proxyCheck,
+            type: IpType.residential,
+            countryCode: 'US',
+            isProxy: false,
+            isVpn: false,
+          ),
+        ], registeredCountry: 'US');
+        expect(cleanRes.isProxy, isFalse);
+        expect(cleanRes.registeredCountry, 'US');
+        expect(cleanRes.isNativeIp, isTrue);
+
+        final broadcast = mergeIpQualityReports(_ip, const [
+          IpQualitySourceReport(
+            source: IpQualitySource.ipApiIs,
+            type: IpType.hosting,
+            countryCode: 'JP',
+            isVpn: true,
+          ),
+        ], registeredCountry: 'US');
+        expect(broadcast.isVpn, isTrue);
+        expect(broadcast.isNativeIp, isFalse);
+      },
+    );
+  });
 }

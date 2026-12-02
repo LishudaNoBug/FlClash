@@ -17,11 +17,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' show join;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'ai_dual_track_prefs.dart';
 import 'app.dart';
 import 'config.dart';
 import 'core.dart';
 import 'database.dart';
 import 'mitm.dart';
+import 'proxy_group_prefs.dart';
+import 'proxy_speed_test.dart';
 
 part 'generated/state.g.dart';
 part 'state/proxies.dart';

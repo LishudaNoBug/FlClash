@@ -1085,12 +1085,12 @@ abstract final class AppGlyphs {
 
   static const radar = Glyph([
     GlyphCircle(12, 12, 8.6),
-    GlyphCircle(12, 12, 4.4, role: GlyphRole.line),
+    GlyphCircle(12, 12, 4.4, role: GlyphRole.detail),
     GlyphPolyline([
       GlyphVertex(12, 12),
       GlyphVertex(18.1, 5.9),
-    ], role: GlyphRole.line),
-    GlyphCircle(15.2, 15.6, 1.1, solid: true),
+    ], role: GlyphRole.detail),
+    GlyphCircle(15.2, 15.6, 1.1, role: GlyphRole.detail, solid: true),
   ]);
 
   static const nodeGroup = Glyph([

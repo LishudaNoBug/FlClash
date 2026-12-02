@@ -275,6 +275,191 @@ void main() {
       expect(names.indexOf('proxy-b'), lessThan(names.indexOf('proxy-a')));
     });
 
+    test(
+      'ProxiesSortType.purity sorts by descending purity score then delay',
+      () {
+        final result = computeSort(
+          groups: groups,
+          sortType: ProxiesSortType.purity,
+          delayMap: delayMap,
+          purityScoreMap: {'proxy-a': 85, 'proxy-b': 85, 'proxy-c': 96},
+          selectedMap: {},
+          defaultTestUrl: 'http://test.com',
+        );
+        expect(result[0].all.map((p) => p.name).toList(), [
+          'proxy-c',
+          'proxy-b',
+          'proxy-a',
+        ]);
+      },
+    );
+
+    test(
+      'ProxiesSortType.purity places unscored proxies after scored ones',
+      () {
+        final result = computeSort(
+          groups: groups,
+          sortType: ProxiesSortType.purity,
+          delayMap: delayMap,
+          purityScoreMap: {'proxy-b': 72},
+          selectedMap: {},
+          defaultTestUrl: 'http://test.com',
+        );
+        expect(result[0].all.map((p) => p.name).toList(), [
+          'proxy-b',
+          'proxy-c',
+          'proxy-a',
+        ]);
+      },
+    );
+
+    test(
+      'AI gateway delay sorts rank usable nodes strictly by each gateway ms, then untested, then unavailable/timed-out',
+      () {
+        const aiGroup = Group(
+          name: 'proxies',
+          type: GroupType.Selector,
+          all: [
+            Proxy(name: 'unavail-clean100', type: 'ss'),
+            Proxy(name: 'untested-fast', type: 'ss'),
+            Proxy(name: 'untested-timeout', type: 'ss'),
+            Proxy(name: 'hk-restricted', type: 'ss'),
+            Proxy(name: 'ag-fast-cx-slow', type: 'ss'),
+            Proxy(name: 'gm-fast-ag-mid', type: 'ss'),
+            Proxy(name: 'cx-fast-ag-slow', type: 'ss'),
+          ],
+        );
+        final now = DateTime(2026, 11, 24);
+        final purities = <String, ProxyPurity>{
+          'unavail-clean100': ProxyPurity(
+            proxyName: 'unavail-clean100',
+            agAvailable: false,
+            gmAvailable: false,
+            cxAvailable: false,
+            score: 100,
+            checkedAt: now,
+          ),
+          'hk-restricted': ProxyPurity(
+            proxyName: 'hk-restricted',
+            agAvailable: true,
+            agDelayMs: 50,
+            gmAvailable: true,
+            gmDelayMs: 50,
+            gmRegion: 'HK',
+            cxAvailable: true,
+            cxDelayMs: 50,
+            cxRegion: 'HK',
+            checkedAt: now,
+          ),
+          'ag-fast-cx-slow': ProxyPurity(
+            proxyName: 'ag-fast-cx-slow',
+            agAvailable: true,
+            agDelayMs: 110,
+            gmAvailable: true,
+            gmDelayMs: 220,
+            gmRegion: 'US',
+            cxAvailable: true,
+            cxDelayMs: 310,
+            cxRegion: 'US',
+            score: 20,
+            checkedAt: now,
+          ),
+          'gm-fast-ag-mid': ProxyPurity(
+            proxyName: 'gm-fast-ag-mid',
+            agAvailable: true,
+            agDelayMs: 130,
+            gmAvailable: true,
+            gmDelayMs: 120,
+            gmRegion: 'US',
+            cxAvailable: true,
+            cxDelayMs: 240,
+            cxRegion: 'US',
+            score: 100,
+            checkedAt: now,
+          ),
+          'cx-fast-ag-slow': ProxyPurity(
+            proxyName: 'cx-fast-ag-slow',
+            agAvailable: true,
+            agDelayMs: 260,
+            gmAvailable: false,
+            cxAvailable: true,
+            cxDelayMs: 95,
+            cxRegion: 'JP',
+            score: 80,
+            checkedAt: now,
+          ),
+        };
+        final delays = <String, Map<String, int?>>{
+          'http://test.com': {
+            'untested-fast': 70,
+            'untested-timeout': -1,
+            'unavail-clean100': 40,
+            'hk-restricted': 50,
+            'ag-fast-cx-slow': 180,
+            'gm-fast-ag-mid': 160,
+            'cx-fast-ag-slow': 140,
+          },
+        };
+
+        // Antigravity delay: strict ms ascending (110 < 130 < 260), no 35ms purity jump!
+        final agSorted = computeSort(
+          groups: [aiGroup],
+          sortType: ProxiesSortType.antigravityDelay,
+          delayMap: delays,
+          purityMap: purities,
+          selectedMap: const {},
+          defaultTestUrl: 'http://test.com',
+        );
+        expect(agSorted.single.all.map((p) => p.name).toList(), [
+          'ag-fast-cx-slow',
+          'gm-fast-ag-mid',
+          'cx-fast-ag-slow',
+          'untested-fast',
+          'unavail-clean100',
+          'hk-restricted',
+          'untested-timeout',
+        ]);
+
+        // Gemini delay: only gm-fast-ag-mid (120) and ag-fast-cx-slow (220) are usable.
+        final gmSorted = computeSort(
+          groups: [aiGroup],
+          sortType: ProxiesSortType.geminiDelay,
+          delayMap: delays,
+          purityMap: purities,
+          selectedMap: const {},
+          defaultTestUrl: 'http://test.com',
+        );
+        expect(gmSorted.single.all.map((p) => p.name).toList(), [
+          'gm-fast-ag-mid',
+          'ag-fast-cx-slow',
+          'untested-fast',
+          'unavail-clean100',
+          'hk-restricted',
+          'cx-fast-ag-slow',
+          'untested-timeout',
+        ]);
+
+        // Codex delay: cx-fast-ag-slow (95) < gm-fast-ag-mid (240) < ag-fast-cx-slow (310).
+        final cxSorted = computeSort(
+          groups: [aiGroup],
+          sortType: ProxiesSortType.codexDelay,
+          delayMap: delays,
+          purityMap: purities,
+          selectedMap: const {},
+          defaultTestUrl: 'http://test.com',
+        );
+        expect(cxSorted.single.all.map((p) => p.name).toList(), [
+          'cx-fast-ag-slow',
+          'gm-fast-ag-mid',
+          'ag-fast-cx-slow',
+          'untested-fast',
+          'unavail-clean100',
+          'hk-restricted',
+          'untested-timeout',
+        ]);
+      },
+    );
+
     test('preserves group count in result', () {
       final multiGroups = [
         ...groups,

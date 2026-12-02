@@ -19,7 +19,11 @@ class _RecordingProxiesAction extends ProxiesAction {
   static final List<String> tested = [];
 
   @override
-  Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) async {
+  Future<void> proxyDelayTest(
+    Proxy proxy, [
+    String? testUrl,
+    int? previewProfileId,
+  ]) async {
     tested.add(proxy.name);
   }
 }

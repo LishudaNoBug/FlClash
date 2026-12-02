@@ -94,6 +94,19 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
           'plugin-opts': {'mode': 'websocket'},
         },
       CoreMethod.profileBuild => '/home/responses/1.yaml',
+      CoreMethod.profilePreview => {
+        'proxies': {
+          'Proxy': {
+            'name': 'Proxy',
+            'type': 'Selector',
+            'all': ['US-1'],
+            'now': 'US-1',
+          },
+          'US-1': {'name': 'US-1', 'type': 'Trojan'},
+        },
+        'all': ['Proxy'],
+      },
+      CoreMethod.profileClearPreview => null,
       CoreMethod.profileBase => {
         'config': {'mode': 'rule', 'rule': null},
         'digest': 'abc',
@@ -157,6 +170,52 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'route-version': 3,
         'held': [true, false],
       },
+      CoreMethod.probeGooglePurity => {
+        'reachable': true,
+        'search-blocked': false,
+        'youtube-bot-check': false,
+        'google-region': 'US',
+        'gemini-available': true,
+        'delay': 120,
+        'chains': ['US-1'],
+      },
+      CoreMethod.probeHttp => {
+        'status-code': 200,
+        'delay': 88,
+        'location': '',
+        'body': 'ip=203.0.113.1\nloc=US\n',
+        'url': 'https://chatgpt.com/cdn-cgi/trace',
+        'chains': ['US-1'],
+      },
+      CoreMethod.probeAiTelemetry => {
+        'items': [
+          {
+            'track': 'openAi',
+            'proxy-name': 'US-1',
+            'healthy-conns': 3,
+            'aborted-conns': 0,
+            'active-conns': 1,
+            'retrans-pct': 1,
+            'has-retrans': true,
+            'tcp-rtt-ms': 142,
+            'timeout-episodes': 0,
+            'last-seen-ms': 1700000000000,
+          },
+        ],
+      },
+      CoreMethod.probeSpeedTest => {
+        'proxy-name': 'US-1',
+        'url': 'https://speed.example.com',
+        'download-bps': 10485760.0,
+        'download-bytes': 10485760,
+        'download-ms': 1000,
+        'upload-bps': 5242880.0,
+        'upload-bytes': 10485760,
+        'upload-ms': 2000,
+        'ttfb-ms': 120,
+        'chains': ['US-1'],
+      },
+      CoreMethod.probeCancelSpeedTest => null,
       _ => null,
     };
     return model == null ? result : model(result);
@@ -278,6 +337,7 @@ void main() {
     await handler.clearEffect(42);
     await handler.getTraffic(true);
     await handler.closeConnection('connection-1');
+    await handler.closeGroupConnections('Proxy');
     await handler.updateGeoData('GeoIp');
 
     for (final method in CoreMethod.values) {
@@ -319,6 +379,7 @@ void main() {
     expect(handler.calls[CoreMethod.profileClearEffect], {'profile-id': 42});
     expect(handler.calls[CoreMethod.trafficCurrent], {'only-proxy': true});
     expect(handler.calls[CoreMethod.connectionClose], {'id': 'connection-1'});
+    expect(handler.calls[CoreMethod.connectionCloseGroup], {'name': 'Proxy'});
     expect(handler.calls[CoreMethod.geoUpdate], {'type': 'GeoIp'});
   });
 
@@ -709,5 +770,66 @@ void main() {
     expect(failure.toJson(), isNot(contains('file')));
     expect(spilled.file, '/home/responses/1234.json');
     expect(spilled.toJson(), containsPair('file', '/home/responses/1234.json'));
+  });
+
+  test('profile preview and preview-scoped probes serialize cleanly', () async {
+    final core = _RecordingCoreHandler();
+    final data = await core.previewProfile(
+      const PreviewProfileParams(
+        profileId: 42,
+        yaml: 'proxies: []\nproxy-groups: []\n',
+      ),
+    );
+    expect(data.all, ['Proxy']);
+    expect(core.calls[CoreMethod.profilePreview], {
+      'profile-id': 42,
+      'yaml': 'proxies: []\nproxy-groups: []\n',
+    });
+
+    await core.clearPreview();
+    expect(core.calls.containsKey(CoreMethod.profileClearPreview), isTrue);
+
+    await core.testDelay(
+      const TestDelayParams(
+        proxyName: 'US-1',
+        testUrl: 'https://example.com',
+        timeout: 3000,
+        previewProfileId: 42,
+      ),
+    );
+    expect(core.calls[CoreMethod.proxyTestDelay], {
+      'proxy-name': 'US-1',
+      'test-url': 'https://example.com',
+      'timeout': 3000,
+      'preview-profile-id': 42,
+    });
+
+    final speedResult = await core.speedTest(
+      const SpeedTestParams(
+        testId: 'st-1',
+        proxyName: 'US-1',
+        previewProfileId: 42,
+        url: 'https://speed.example.com',
+        token: 'tok',
+        downloadBytes: 10485760,
+        uploadBytes: 10485760,
+        phaseTimeout: 12000,
+      ),
+    );
+    expect(speedResult.downloadBps, 10485760.0);
+    expect(speedResult.uploadBps, 5242880.0);
+    expect(core.calls[CoreMethod.probeSpeedTest], {
+      'test-id': 'st-1',
+      'proxy-name': 'US-1',
+      'preview-profile-id': 42,
+      'url': 'https://speed.example.com',
+      'token': 'tok',
+      'download-bytes': 10485760,
+      'upload-bytes': 10485760,
+      'phase-timeout': 12000,
+    });
+
+    await core.cancelSpeedTest(testId: 'st-1');
+    expect(core.calls[CoreMethod.probeCancelSpeedTest], {'test-id': 'st-1'});
   });
 }

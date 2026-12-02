@@ -22,9 +22,10 @@ const (
 )
 
 type OutboundIpParams struct {
-	ProxyName string   `json:"proxy-name"`
-	Urls      []string `json:"urls"`
-	Timeout   int64    `json:"timeout"`
+	ProxyName        string   `json:"proxy-name"`
+	Urls             []string `json:"urls"`
+	Timeout          int64    `json:"timeout"`
+	PreviewProfileID int64    `json:"preview-profile-id,omitempty"`
 }
 
 type OutboundIpResult struct {
@@ -55,7 +56,9 @@ func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 	timeout := timeoutFromMillis(params.Timeout, defaultProbeTimeout)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	defer claimOutboundIp(epoch, cancel)()
+	if params.PreviewProfileID <= 0 {
+		defer claimOutboundIp(epoch, cancel)()
+	}
 
 	answers := make(chan *OutboundIpResult, len(params.Urls))
 	next := 0
@@ -68,7 +71,7 @@ func handleOutboundIp(params *OutboundIpParams) *OutboundIpResult {
 		next++
 		inFlight++
 		go func() {
-			answers <- probeOutboundIpSource(ctx, url, params.ProxyName, timeout, hits)
+			answers <- probeOutboundIpSource(ctx, url, params.ProxyName, params.PreviewProfileID, timeout, hits)
 		}()
 	}
 
@@ -117,18 +120,23 @@ func claimOutboundIp(epoch uint64, cancel context.CancelFunc) func() {
 	}
 }
 
-func probeOutboundIpSource(ctx context.Context, url string, proxyName string, timeout time.Duration, hits *hitRecorder) *OutboundIpResult {
+func probeOutboundIpSource(ctx context.Context, url string, proxyName string, previewProfileID int64, timeout time.Duration, hits *hitRecorder) *OutboundIpResult {
 	result := runProbe(ctx, probeRequest{
-		method:    http.MethodGet,
-		url:       url,
-		proxyName: proxyName,
-		headers:   map[string]string{"User-Agent": browserUserAgent},
-		timeout:   timeout,
-		maxBody:   outboundIpMaxBody,
-		recorder:  hits,
+		method:           http.MethodGet,
+		url:              url,
+		proxyName:        proxyName,
+		previewProfileID: previewProfileID,
+		headers:          map[string]string{"User-Agent": browserUserAgent},
+		timeout:          timeout,
+		maxBody:          outboundIpMaxBody,
+		recorder:         hits,
 	})
 	if result == nil || result.Error != "" || result.StatusCode != http.StatusOK || !mentionsIp(result.Body) {
 		return nil
+	}
+	var through []RouteHit
+	if previewProfileID <= 0 {
+		through = nodeHits(result.Chains, proxyName, result.hits)
 	}
 	return &OutboundIpResult{
 		Url:          url,
@@ -138,7 +146,7 @@ func probeOutboundIpSource(ctx context.Context, url string, proxyName string, ti
 		CoreEpoch:    result.CoreEpoch,
 		RouteVersion: result.RouteVersion,
 		Hits:         result.hits,
-		NodeHits:     nodeHits(result.Chains, proxyName, result.hits),
+		NodeHits:     through,
 	}
 }
 

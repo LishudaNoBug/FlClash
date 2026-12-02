@@ -16,9 +16,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add.dart';
 import 'edit.dart';
+import 'hover_tooltip.dart';
 import 'preview.dart';
 
+export 'hover_tooltip.dart';
+
 const _infoGap = 4.0;
+
+double get profileItemHeight => _profileItemHeight;
 
 double get _profileItemHeight {
   final measure = globalState.measure;
@@ -75,7 +80,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               onPressed: () {
                 _updateProfiles(profiles);
               },
-              tooltip: context.appLocalizations.update,
+              tooltip: context.appLocalizations.updateAllProfiles,
             ),
             IconButtonData(
               glyph: AppGlyphs.sort,
@@ -304,12 +309,16 @@ class ProfileItem extends ConsumerWidget {
   final Profile profile;
   final int? groupValue;
   final void Function(int? value) onChanged;
+  final bool isViewing;
+  final VoidCallback? onActivate;
 
   const ProfileItem({
     super.key,
     required this.profile,
     required this.groupValue,
     required this.onChanged,
+    this.isViewing = false,
+    this.onActivate,
   });
 
   Future<void> _handleDeleteProfile(BuildContext context, WidgetRef ref) async {
@@ -437,11 +446,27 @@ class ProfileItem extends ConsumerWidget {
     }
   }
 
-  List<PopupMenuItem> _menuItems(BuildContext context, WidgetRef ref) {
+  List<PopupMenuItem> buildMenuItems(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isSelected,
+  }) => _menuItems(context, ref, isSelected: isSelected);
+
+  List<PopupMenuItem> _menuItems(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isSelected,
+  }) {
     final appLocalizations = context.appLocalizations;
     final isUrl = profile.type == ProfileType.url;
     final isCustom = profile.type == ProfileType.custom;
     return [
+      if (onActivate != null && !isSelected)
+        PopupMenuItem(
+          glyph: AppGlyphs.checkCircle,
+          label: appLocalizations.activateProfile,
+          onPressed: onActivate!,
+        ),
       PopupMenuItem(
         glyph: AppGlyphs.edit,
         label: appLocalizations.edit,
@@ -535,34 +560,145 @@ class ProfileItem extends ConsumerWidget {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
     final isSelected = profile.id == groupValue;
+    final colorScheme = context.colorScheme;
+    final appLocalizations = context.appLocalizations;
+    final card = Card(
+      enterActionsOnRight: true,
+      radius: AppCorner.xl,
+      isSelected: isSelected,
+      onPressed: () {
+        onChanged(profile.id);
+      },
+      child: ListItem(
+        key: Key(profile.id.toString()),
+        minTileHeight: _profileItemHeight,
+        minVerticalPadding: listRowVerticalPadding,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            if (profile.type == ProfileType.custom)
+              SuspendProfileHoverTooltip(
+                child: ProfileGroupsCountChip(profileId: profile.id),
+              )
+            else
+              _buildTrailing(context, isUpdating: isUpdating),
+            if (onActivate != null)
+              SuspendProfileHoverTooltip(
+                child: ProfileActivateButton(
+                  isActive: isSelected,
+                  tooltip: isSelected
+                      ? appLocalizations.profileActive
+                      : appLocalizations.activateProfile,
+                  onPressed: isSelected ? null : onActivate,
+                ),
+              )
+            else if (isSelected)
+              const SelectionBadge(size: 24),
+          ],
+        ),
+        title: _ProfileCardTitle(
+          profile: profile,
+          expire: subscriptionInfo?.expireDate,
+          subtitle: _subtitle(context),
+          viewingLabel: isViewing && !isSelected
+              ? appLocalizations.profileViewing
+              : null,
+        ),
+      ),
+    );
+    final decoratedCard = isViewing
+        ? DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: ShapeDecoration(
+              shape: AppShape.xl.copyWith(
+                side: BorderSide(color: colorScheme.primary, width: 1.5),
+              ),
+            ),
+            child: card,
+          )
+        : card;
     return ContextMenuRegion(
-      menuItems: isUpdating ? null : _menuItems(context, ref),
-      child: Card(
-        enterActionsOnRight: true,
-        radius: AppCorner.xl,
-        isSelected: isSelected,
-        onPressed: () {
-          onChanged(profile.id);
-        },
-        child: ListItem(
-          key: Key(profile.id.toString()),
-          minTileHeight: _profileItemHeight,
-          minVerticalPadding: listRowVerticalPadding,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              if (profile.type == ProfileType.custom)
-                _GroupsCountChip(profileId: profile.id)
-              else
-                _buildTrailing(context, isUpdating: isUpdating),
-              if (isSelected) const SelectionBadge(size: 24),
-            ],
-          ),
-          title: _ProfileCardTitle(
-            profile: profile,
-            expire: subscriptionInfo?.expireDate,
-            subtitle: _subtitle(context),
+      menuItems: isUpdating
+          ? null
+          : _menuItems(context, ref, isSelected: isSelected),
+      child: ProfileHoverTooltip(
+        message: profile.hoverText,
+        child: decoratedCard,
+      ),
+    );
+  }
+}
+
+class ProfileActivateButton extends StatefulWidget {
+  const ProfileActivateButton({
+    super.key,
+    required this.isActive,
+    required this.tooltip,
+    required this.onPressed,
+    this.size = 24,
+  });
+
+  final bool isActive;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final double size;
+
+  @override
+  State<ProfileActivateButton> createState() => _ProfileActivateButtonState();
+}
+
+class _ProfileActivateButtonState extends State<ProfileActivateButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final badge = widget.isActive
+        ? SelectionBadge(size: widget.size)
+        : SizedBox.square(
+            dimension: widget.size,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: AppShape.circle.copyWith(
+                  side: BorderSide(
+                    color: _hovered
+                        ? colorScheme.primary
+                        : colorScheme.outline.withValues(alpha: 0.65),
+                    width: 1.5,
+                  ),
+                ),
+                color: _hovered
+                    ? colorScheme.primary.withValues(alpha: 0.12)
+                    : null,
+              ),
+              child: _hovered
+                  ? Center(
+                      child: GlyphIcon(
+                        Glyphs.check,
+                        size: widget.size * 0.58,
+                        color: colorScheme.primary,
+                      ),
+                    )
+                  : null,
+            ),
+          );
+    return HoverTooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: !widget.isActive,
+        selected: widget.isActive,
+        label: widget.tooltip,
+        child: MouseRegion(
+          cursor: widget.onPressed != null
+              ? SystemMouseCursors.click
+              : MouseCursor.defer,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: Padding(padding: const EdgeInsets.all(2), child: badge),
           ),
         ),
       ),
@@ -575,14 +711,17 @@ class _ProfileCardTitle extends StatelessWidget {
     required this.profile,
     required this.expire,
     required this.subtitle,
+    this.viewingLabel,
   });
 
   final Profile profile;
   final DateTime? expire;
   final String subtitle;
+  final String? viewingLabel;
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,11 +732,38 @@ class _ProfileCardTitle extends StatelessWidget {
           style: AppTextStyle.headline.of(context),
         ),
         const SizedBox(height: _infoGap),
-        Text(
-          subtitle,
-          style: AppTextStyle.footnote.of(context).toLighter,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        Row(
+          spacing: 6,
+          children: [
+            Flexible(
+              child: Text(
+                subtitle,
+                style: AppTextStyle.footnote.of(context).toLighter,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (viewingLabel case final label?)
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.12),
+                  shape: AppShape.sm,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTextStyle.caption2
+                        .of(context, emphasized: true)
+                        .copyWith(color: colorScheme.primary),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -605,8 +771,8 @@ class _ProfileCardTitle extends StatelessWidget {
 }
 
 /// Square-cornered so a lone digit never reads as a second [SelectionBadge].
-class _GroupsCountChip extends ConsumerWidget {
-  const _GroupsCountChip({required this.profileId});
+class ProfileGroupsCountChip extends ConsumerWidget {
+  const ProfileGroupsCountChip({super.key, required this.profileId});
 
   final int profileId;
 

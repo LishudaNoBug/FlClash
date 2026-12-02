@@ -12,10 +12,12 @@ import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/prism_ui.dart';
 
 import 'card.dart';
 import 'profile_detail.dart';
-import 'package:prism_ui/prism_ui.dart';
+import 'today_traffic.dart';
+import 'traffic_statistics.dart';
 
 typedef _Usage = ({int used, int total, double share});
 
@@ -167,7 +169,7 @@ class ProfilesCard extends ConsumerWidget {
                 ),
             ],
           ),
-          SizedBox(height: mobile ? 12 : 10),
+          SizedBox(height: mobile ? 10 : (compact ? 6 : 8)),
           if (compact && end != null)
             DashboardCappedRow(spacing: _rowGap, start: nameRow, end: end)
           else
@@ -201,10 +203,16 @@ class ProfilesCard extends ConsumerWidget {
                 );
               },
             ),
+          SizedBox(height: mobile ? 10 : (compact ? 4 : 6)),
+          _TodayTrafficPill(compact: compact),
           if (profile != null) ...[
-            if (mobile) const SizedBox(height: 14) else const Spacer(),
+            if (mobile) const SizedBox(height: 12) else const Spacer(),
             if (usage != null)
-              _UsageMeter(usage: usage, figure: figure, gap: mobile ? 8 : 6)
+              _UsageMeter(
+                usage: usage,
+                figure: figure,
+                gap: mobile ? 8 : (compact ? 4 : 5),
+              )
             else
               _ConfigStats(figure: figure),
           ],
@@ -215,6 +223,82 @@ class ProfilesCard extends ConsumerWidget {
 }
 
 const _rowGap = 12.0;
+
+class _TodayTrafficPill extends StatelessWidget {
+  const _TodayTrafficPill({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) =>
+      TodayTrafficOverviewBuilder(topHostLimit: 0, builder: _buildOverview);
+
+  Widget _buildOverview(BuildContext context, TodayTrafficOverview? overview) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final total = overview?.total ?? 0;
+    final valueText = overview == null ? '—' : dashboardTraffic(total);
+    return Tooltip(
+      message: appLocalizations.trafficStatistics,
+      child: FocusRing(
+        shape: AppShape.sm,
+        standsOff: true,
+        child: PressRegion(
+          shape: AppShape.sm,
+          overlay: PressRegion.hoverOverlay,
+          onTap: () => showTrafficStatisticsSheet(context, initialDaily: true),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: DashboardColors.of(context).tone,
+              shape: AppShape.sm,
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: compact ? 3 : 4,
+              ),
+              child: Row(
+                spacing: 6,
+                children: [
+                  GlyphIcon(
+                    AppGlyphs.dataUsage,
+                    size: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  Expanded(
+                    child: Text(
+                      appLocalizations.todayTraffic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(context),
+                    ),
+                  ),
+                  Text(
+                    valueText,
+                    maxLines: 1,
+                    style: AppTextStyle.caption1
+                        .of(context, emphasized: true)
+                        .toTabular
+                        .copyWith(
+                          color: total > 0
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  GlyphIcon(
+                    AppGlyphs.chevronForward,
+                    size: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 double _widthOf(String text, TextStyle style) =>
     globalState.measure.computeTextSize(Text(text, style: style)).width;
@@ -339,8 +423,7 @@ class _UsageMeter extends StatelessWidget {
                     _widthOf(traffic, trafficStyle) <=
                 constraints.maxWidth;
             return Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+              crossAxisAlignment: CrossAxisAlignment.center,
               spacing: _rowGap,
               children: [
                 Text.rich(

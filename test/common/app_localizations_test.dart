@@ -17,7 +17,7 @@ void main() {
   late AppLocalizations appLocalizations;
 
   setUpAll(() async {
-    appLocalizations = loadAppLocalizations(const Locale('en'));
+    appLocalizations = loadAppLocalizations(const Locale('zh'));
   });
 
   DioException dioError(
@@ -189,10 +189,7 @@ void main() {
 
   group('a lost Core session', () {
     test('says the connection is gone when it has no cause', () {
-      expect(
-        coreSessionLostMessage(null, appLocalizations),
-        'The app lost its connection to the core',
-      );
+      expect(coreSessionLostMessage(null, appLocalizations), '应用与核心的连接已断开');
       expect(
         coreSessionLostMessage(
           null,
@@ -208,7 +205,7 @@ void main() {
           const CoreMethodException(code: 'io', message: 'pipe reset'),
           appLocalizations,
         ),
-        'The app lost its connection to the core: pipe reset',
+        '应用与核心的连接已断开：pipe reset',
       );
     });
   });

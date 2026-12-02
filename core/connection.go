@@ -1,6 +1,9 @@
 package core
 
 import (
+	"slices"
+
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/dns"
@@ -40,6 +43,129 @@ func handleCloseConnections() {
 		_ = c.Close()
 		return true
 	})
+}
+
+type proxyKey struct {
+	name     string
+	provider string
+}
+
+// Switching a group closes only the connections whose chain crossed that group
+// or left through a proxy whose dialer-proxy chain reaches it, leaving DIRECT
+// and unrelated groups intact.
+func handleCloseGroupConnections(params NameParams) error {
+	groupName := params.Name
+	if groupName == "" {
+		return nil
+	}
+	affectedLeaves, toReset := affectedDialerDependents(groupName)
+	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+		if trackerUsesGroup(c, groupName, affectedLeaves) {
+			_ = c.Close()
+		}
+		return true
+	})
+	for _, outbound := range toReset {
+		outbound.ResetNetwork()
+	}
+	resolver.ResetConnection()
+	return nil
+}
+
+func affectedDialerDependents(groupName string) (map[proxyKey]struct{}, []networkResetter) {
+	selectMu.Lock()
+	defer selectMu.Unlock()
+
+	proxies := tunnel.AllProxies()
+	providers := tunnel.ProvidersSnapshot()
+
+	rev := make(map[string][]string)
+	for name, proxy := range proxies {
+		if proxy == nil {
+			continue
+		}
+		if group, ok := adapterAs[outboundgroup.ProxyGroup](proxy); ok {
+			if proxy.Type() == constant.Selector {
+				if now := group.Now(); now != "" {
+					rev[now] = append(rev[now], name)
+				}
+			} else {
+				for _, member := range group.Proxies() {
+					if member != nil {
+						rev[member.Name()] = append(rev[member.Name()], name)
+					}
+				}
+			}
+		}
+		if dialer := proxy.ProxyInfo().DialerProxy; dialer != "" {
+			rev[dialer] = append(rev[dialer], name)
+		}
+	}
+
+	reaches := map[string]bool{groupName: true}
+	queue := []string{groupName}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for _, parent := range rev[current] {
+			if !reaches[parent] {
+				reaches[parent] = true
+				queue = append(queue, parent)
+			}
+		}
+	}
+
+	leaves := make(map[proxyKey]struct{})
+	seenReset := make(map[networkResetter]struct{})
+	var toReset []networkResetter
+	visit := func(proxy constant.Proxy) {
+		if proxy == nil {
+			return
+		}
+		info := proxy.ProxyInfo()
+		if info.DialerProxy == "" || !reaches[info.DialerProxy] {
+			return
+		}
+		leaves[proxyKey{name: proxy.Name(), provider: info.ProviderName}] = struct{}{}
+		if outbound, ok := proxy.Adapter().(networkResetter); ok {
+			if _, done := seenReset[outbound]; !done {
+				seenReset[outbound] = struct{}{}
+				toReset = append(toReset, outbound)
+			}
+		}
+	}
+	for _, proxy := range proxies {
+		visit(proxy)
+	}
+	for _, pd := range providers {
+		for _, proxy := range pd.Proxies() {
+			visit(proxy)
+		}
+	}
+	return leaves, toReset
+}
+
+func trackerUsesGroup(
+	tracker statistic.Tracker,
+	groupName string,
+	affectedLeaves map[proxyKey]struct{},
+) bool {
+	info := tracker.Info()
+	if info == nil || len(info.Chain) == 0 {
+		return false
+	}
+	if slices.Contains(info.Chain, groupName) {
+		return true
+	}
+	if len(affectedLeaves) == 0 {
+		return false
+	}
+	providerName := ""
+	if len(info.ProviderChain) > 0 {
+		providerName = info.ProviderChain[0]
+	}
+	_, affected := affectedLeaves[proxyKey{name: info.Chain[0], provider: providerName}]
+	return affected
 }
 
 func handleResetConnections() {

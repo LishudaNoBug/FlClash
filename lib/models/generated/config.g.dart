@@ -80,6 +80,12 @@ _AppSettingProps _$AppSettingPropsFromJson(
           ?.map((e) => e as String)
           .toList() ??
       const [],
+  dashboardProxyGroups:
+      (json['dashboardProxyGroups'] as Map<String, dynamic>?)?.map(
+        (k, e) =>
+            MapEntry(k, (e as List<dynamic>).map((e) => e as String).toList()),
+      ) ??
+      const {},
   tableColumnWidths:
       (json['tableColumnWidths'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(
@@ -95,6 +101,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const {},
+  aiDualTrackEnabled: json['aiDualTrackEnabled'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -131,8 +138,10 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'editorFontSize': _$EditorFontSizeEnumMap[instance.editorFontSize]!,
       'serviceOrder': instance.serviceOrder,
       'disabledServices': instance.disabledServices,
+      'dashboardProxyGroups': instance.dashboardProxyGroups,
       'tableColumnWidths': instance.tableColumnWidths,
       'recordGroupings': instance.recordGroupings,
+      'aiDualTrackEnabled': instance.aiDualTrackEnabled,
     };
 
 const _$RequestFeedEnumMap = {
@@ -237,7 +246,7 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   systemProxy: json['systemProxy'] as bool? ?? true,
   ipv6: json['ipv6'] as bool? ?? false,
   allowBypass: json['allowBypass'] as bool? ?? true,
-  dnsHijacking: json['dnsHijacking'] as bool? ?? false,
+  dnsHijacking: json['dnsHijacking'] as bool? ?? true,
   accessControlProps: json['accessControlProps'] == null
       ? defaultAccessControlProps
       : AccessControlProps.fromJson(
@@ -304,9 +313,9 @@ _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>
       type:
           $enumDecodeNullable(_$ProxiesTypeEnumMap, json['type']) ??
           ProxiesType.list,
-      sortType:
-          $enumDecodeNullable(_$ProxiesSortTypeEnumMap, json['sortType']) ??
-          ProxiesSortType.none,
+      sortType: json['sortType'] == null
+          ? ProxiesSortType.none
+          : proxiesSortTypeSafeFromJson(json['sortType']),
       layout:
           $enumDecodeNullable(_$ProxiesLayoutEnumMap, json['layout']) ??
           ProxiesLayout.standard,
@@ -331,16 +340,22 @@ Map<String, dynamic> _$ProxiesStylePropsToJson(_ProxiesStyleProps instance) =>
 
 const _$ProxiesTypeEnumMap = {ProxiesType.tab: 'tab', ProxiesType.list: 'list'};
 
-const _$ProxiesSortTypeEnumMap = {
-  ProxiesSortType.none: 'none',
-  ProxiesSortType.delay: 'delay',
-  ProxiesSortType.name: 'name',
-};
-
 const _$ProxiesLayoutEnumMap = {
   ProxiesLayout.loose: 'loose',
   ProxiesLayout.standard: 'standard',
   ProxiesLayout.tight: 'tight',
+};
+
+const _$ProxiesSortTypeEnumMap = {
+  ProxiesSortType.none: 'none',
+  ProxiesSortType.antigravityDelay: 'antigravityDelay',
+  ProxiesSortType.geminiDelay: 'geminiDelay',
+  ProxiesSortType.codexDelay: 'codexDelay',
+  ProxiesSortType.delay: 'delay',
+  ProxiesSortType.downloadSpeed: 'downloadSpeed',
+  ProxiesSortType.uploadSpeed: 'uploadSpeed',
+  ProxiesSortType.name: 'name',
+  ProxiesSortType.purity: 'purity',
 };
 
 const _$ProxiesIconStyleEnumMap = {

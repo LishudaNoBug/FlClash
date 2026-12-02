@@ -61,24 +61,6 @@ class PackageContext {
     return _plainYaml(loadYaml(file.readAsStringSync()))
         as Map<String, dynamic>;
   }
-
-  String get linuxBinaryName {
-    final cmake = File(path('linux/CMakeLists.txt')).readAsStringSync();
-    final match = RegExp(r'set\(BINARY_NAME "([^"]+)"\)').firstMatch(cmake);
-    if (match == null) {
-      throw const PackageError('no BINARY_NAME in linux/CMakeLists.txt');
-    }
-    return match[1]!;
-  }
-
-  String get linuxApplicationId {
-    final cmake = File(path('linux/CMakeLists.txt')).readAsStringSync();
-    final match = RegExp(r'set\(APPLICATION_ID "([^"]+)"\)').firstMatch(cmake);
-    if (match == null) {
-      throw const PackageError('no APPLICATION_ID in linux/CMakeLists.txt');
-    }
-    return match[1]!;
-  }
 }
 
 class PlannedArtifact {

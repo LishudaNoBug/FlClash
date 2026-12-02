@@ -9,4 +9,5 @@ export 'ip_quality.dart';
 export 'profile.dart';
 export 'record_filter.dart';
 export 'references.dart';
+export 'speed_test.dart';
 export 'state.dart';

@@ -180,12 +180,14 @@ Future<OutboundIpResult> lookupOutboundIp(
   CoreController core,
   String proxyName, {
   Duration timeout = outboundIpTimeoutDuration,
+  int? previewProfileId,
 }) {
   return core.outboundIp(
     OutboundIpParams(
       proxyName: proxyName,
       urls: ipInfoSources.keys.toList(),
       timeout: timeout.inMilliseconds,
+      previewProfileId: previewProfileId,
     ),
   );
 }

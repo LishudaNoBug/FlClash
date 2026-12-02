@@ -15,10 +15,11 @@ void main() {
     final offenders = <String>[];
 
     for (final entity in sourceEntities()) {
+      final path = entity.path.replaceAll('\\', '/');
       if (entity is! File ||
-          !entity.path.endsWith('.dart') ||
-          entity.path.contains('/generated/') ||
-          _secretFields.contains(entity.path)) {
+          !path.endsWith('.dart') ||
+          path.contains('/generated/') ||
+          _secretFields.contains(path)) {
         continue;
       }
       final lines = entity.readAsLinesSync();

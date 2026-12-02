@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 abstract final class TextInputLimits {
   static const name = 64;
+  static const hoverText = 512;
   static const groupName = 64;
   static const proxyName = 255;
   static const url = 2048;

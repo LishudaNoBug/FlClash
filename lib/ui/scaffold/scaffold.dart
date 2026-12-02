@@ -85,6 +85,9 @@ class Scaffold extends StatefulWidget {
   /// Puts the toggle of the sort mode in the bar.
   final bool canSort;
 
+  /// Uses a single compact toolbar row (48 dp) on full pages.
+  final bool compactBar;
+
   const Scaffold({
     super.key,
     required this.body,
@@ -107,6 +110,7 @@ class Scaffold extends StatefulWidget {
     this.keywords,
     this.resizeToAvoidBottomInset,
     this.canSort = false,
+    this.compactBar = false,
   });
 
   @override
@@ -715,8 +719,13 @@ class ScaffoldState extends State<Scaffold>
     );
   }
 
-  Widget _buildAppBarWrap(Widget appBar, {required bool barSearch}) {
+  Widget _buildAppBarWrap(
+    Widget appBar, {
+    required bool barSearch,
+    required bool useCompactSize,
+  }) {
     return TonalButtonTheme(
+      size: useCompactSize ? TonalButtonSize.section : TonalButtonSize.bar,
       glass: LiquidGlassScope.of(context),
       child: Stack(
         key: _barKey,
@@ -737,6 +746,7 @@ class ScaffoldState extends State<Scaffold>
 
   PreferredSizeWidget _buildAppBar(VoidCallback? backAction, _SheetForm form) {
     final isCompact = form.isCompact;
+    final useCompactBar = !isCompact && widget.compactBar;
     final isMobileView = ViewScope.isMobileOf(context);
     final pushed =
         form.pop == null &&
@@ -750,6 +760,7 @@ class ScaffoldState extends State<Scaffold>
     final uncovered = ReverseAnimation(sheetCoverOf(context));
     return ScaffoldBar(
       isCompact: isCompact,
+      toolbarHeight: useCompactBar ? sheetToolbarHeight : null,
       backgroundColor: widget.backgroundColor,
       loading: _loadingNotifier,
       listenable: Listenable.merge([_appBarState, _searchCovered]),
@@ -783,10 +794,14 @@ class ScaffoldState extends State<Scaffold>
             : leading;
         final appBar = AppBar(
           clipBehavior: Clip.none,
-          toolbarHeight: isCompact ? sheetToolbarHeight : null,
+          toolbarHeight: (isCompact || useCompactBar)
+              ? sheetToolbarHeight
+              : null,
           centerTitle: isCompact,
           titleTextStyle: compactTitle
               ? AppTextStyle.headline.of(context)
+              : useCompactBar
+              ? AppTextStyle.title3.of(context, emphasized: true)
               : AppTextStyle.pageTitle.of(context),
           leading: hidesBar
               ? null
@@ -827,7 +842,11 @@ class ScaffoldState extends State<Scaffold>
                 ),
           ],
         );
-        return _buildAppBarWrap(appBar, barSearch: barSearch);
+        return _buildAppBarWrap(
+          appBar,
+          barSearch: barSearch,
+          useCompactSize: useCompactBar,
+        );
       },
     );
   }

@@ -150,6 +150,7 @@ void main() {
       expect(restored.restoreStrategy, RestoreStrategy.compatible);
       expect(restored.userAgents, defaultUserAgents);
       expect(restored.filters, defaultFilters);
+      expect(restored.aiDualTrackEnabled, true);
     });
 
     test('a saved outboundModeV2 card folds into outboundMode', () {
@@ -273,6 +274,10 @@ void main() {
         closeConnections: false,
         userAgents: ['CustomUA/1.0'],
         filters: [Filter(label: 'Asia', regex: 'hk`jp')],
+        dashboardProxyGroups: {
+          '1': ['Proxies', 'YouTube'],
+        },
+        aiDualTrackEnabled: true,
       );
       final restored = roundTrip(
         () => props.toJson(),
@@ -284,6 +289,10 @@ void main() {
       expect(restored.closeConnections, false);
       expect(restored.userAgents, ['CustomUA/1.0']);
       expect(restored.filters, [const Filter(label: 'Asia', regex: 'hk`jp')]);
+      expect(restored.dashboardProxyGroups, {
+        '1': ['Proxies', 'YouTube'],
+      });
+      expect(restored.aiDualTrackEnabled, true);
     });
 
     test('a legacy custom user agent joins the presets', () {
@@ -394,7 +403,7 @@ void main() {
       expect(props.systemProxy, true);
       expect(props.ipv6, false);
       expect(props.allowBypass, true);
-      expect(props.dnsHijacking, false);
+      expect(props.dnsHijacking, true);
       expect(props.accessControlProps.enable, false);
     });
 
@@ -969,6 +978,24 @@ void main() {
       );
       expect(restored.hideTimeoutProxies, true);
     });
+
+    test('reads legacy and new sort types safely', () {
+      expect(
+        ProxiesStyleProps.fromJson({'sortType': 'googleRecommended'}).sortType,
+        ProxiesSortType.antigravityDelay,
+      );
+      expect(
+        ProxiesStyleProps.fromJson({'sortType': 'unknown'}).sortType,
+        ProxiesSortType.none,
+      );
+      for (final sortType in ProxiesSortType.values) {
+        final restored = roundTrip(
+          () => ProxiesStyleProps(sortType: sortType).toJson(),
+          ProxiesStyleProps.fromJson,
+        );
+        expect(restored.sortType, sortType);
+      }
+    });
   });
 
   group('ThemeProps JSON round-trip', () {
@@ -1301,6 +1328,23 @@ void main() {
             ? [...defaultBypassDomain, windowsLocalBypass]
             : defaultBypassDomain,
       );
+    });
+
+    test('a fresh desktop config enables TUN by default', () {
+      final result = Config.realFromJson(null);
+      expect(result.patchClashConfig.tun.enable, !Platform.isAndroid);
+      expect(result.vpnProps.dnsHijacking, true);
+    });
+
+    test('a saved TUN toggle is kept as saved', () {
+      final config = Config.realFromJson({
+        'themeProps': const ThemeProps().toJson(),
+        'patchClashConfig': {
+          'tun': {'enable': false},
+        },
+      });
+
+      expect(config.patchClashConfig.tun.enable, false);
     });
 
     test('a saved bypass list is kept as saved', () {

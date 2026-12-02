@@ -84,7 +84,7 @@ Widget _card({DashboardDensity density = DashboardDensity.standard}) =>
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: density.isDesktop ? 600 : 380,
-          height: density.isDesktop ? 208 : null,
+          height: density.isDesktop ? 188 : null,
           child: DashboardDensityScope(
             density: density,
             scale: 1,
@@ -96,7 +96,7 @@ Widget _card({DashboardDensity density = DashboardDensity.standard}) =>
 
 Widget _app(
   Future<IpQuality> Function(Ref ref, String ip) quality, {
-  DashboardDensity density = DashboardDensity.standard,
+  DashboardDensity density = DashboardDensity.mobile,
   bool root = false,
 }) {
   return TestApp(
@@ -122,6 +122,7 @@ Widget _app(
 Widget _probingApp(
   CoreHandlerInterface core, {
   Future<IpQuality> Function(Ref ref, String ip)? quality,
+  DashboardDensity density = DashboardDensity.mobile,
 }) {
   return TestApp(
     locale: const Locale('en'),
@@ -140,7 +141,7 @@ Widget _probingApp(
       coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       ipQualityProvider.overrideWith(quality ?? (_, _) async => _residential),
     ],
-    child: _card(),
+    child: _card(density: density),
   );
 }
 
@@ -268,7 +269,7 @@ void main() {
             outboundIpProbeProvider.overrideWith(_Ips.new),
             ipQualityProvider.overrideWith((_, _) => quality.future),
           ],
-          child: _card(),
+          child: _card(density: DashboardDensity.mobile),
         ),
       );
       await tester.pump();
@@ -533,6 +534,35 @@ void main() {
       await tester.pump(commonDuration);
       expect(find.text('Check failed'), findsOneWidget);
     });
+  });
+
+  group('desktop status card', () {
+    testWidgets(
+      'shows status, runtime, and embedded outbound IP details on desktop',
+      (tester) async {
+        final core = _MockCore();
+        when(() => core.outboundIp(any())).thenAnswer((_) async => _address());
+        await tester.pumpWidget(
+          _probingApp(core, density: DashboardDensity.standard),
+        );
+        await tester.pump();
+        await tester.pump(commonDuration);
+
+        expect(find.text(currentAppLocalizations.status), findsOneWidget);
+        expect(find.text(currentAppLocalizations.notRunning), findsOneWidget);
+        expect(find.text(currentAppLocalizations.runTime), findsOneWidget);
+        expect(find.text(currentAppLocalizations.outboundIp), findsOneWidget);
+        expect(find.text(_ip), findsOneWidget);
+        expect(find.text('GB'), findsOneWidget);
+        expect(find.text('Example Broadband · AS64500'), findsOneWidget);
+        expect(
+          find.text(currentAppLocalizations.ipTypeResidential),
+          findsOneWidget,
+        );
+        verify(() => core.outboundIp(any())).called(greaterThanOrEqualTo(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('the start button', () {

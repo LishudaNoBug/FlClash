@@ -2,14 +2,18 @@ package core
 
 import (
 	"context"
+	stdtls "crypto/tls"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/component/ca"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -324,5 +328,470 @@ func TestRunProbeTimesOutWhileTheTunnelStaysSuspended(t *testing.T) {
 
 	if result == nil || result.Error != probeErrorTimeout {
 		t.Fatalf("result = %+v, want a timeout", result)
+	}
+}
+
+func TestHandleHttpProbeScanMarkerAndRedirects(t *testing.T) {
+	marker := `,2,1,200,"USA"`
+	payload := strings.Repeat("a", 80*1024) + marker + strings.Repeat("b", 120*1024)
+	server := probeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			http.Redirect(w, r, "/app", http.StatusFound)
+			return
+		}
+		_, _ = w.Write([]byte(payload))
+	})
+	withProbeProxies(t, "node-a")
+
+	followed := handleHttpProbe(&HttpProbeParams{
+		ProxyName:  "node-a",
+		Url:        server.URL + "/",
+		Timeout:    2000,
+		MaxBody:    524288,
+		NoRedirect: false,
+		ScanMarker: `,2,1,200,"`,
+	})
+	if followed.Error != "" {
+		t.Fatalf("followed error = %q (%s)", followed.Error, followed.Message)
+	}
+	if followed.StatusCode != http.StatusOK {
+		t.Errorf("followed status = %d, want 200", followed.StatusCode)
+	}
+	if followed.Url != server.URL+"/app" {
+		t.Errorf("followed url = %q, want %q", followed.Url, server.URL+"/app")
+	}
+	if !strings.Contains(followed.Body, marker) {
+		t.Errorf("followed body missing marker: %q", followed.Body)
+	}
+	if len(followed.Body) > 512 {
+		t.Errorf("followed body len = %d, want trimmed snippet <= 512", len(followed.Body))
+	}
+
+	unfollowed := handleHttpProbe(&HttpProbeParams{
+		ProxyName:  "node-a",
+		Url:        server.URL + "/",
+		Timeout:    2000,
+		MaxBody:    2048,
+		NoRedirect: true,
+	})
+	if unfollowed.StatusCode != http.StatusFound || unfollowed.Location != "/app" {
+		t.Errorf("unfollowed = status %d location %q, want 302 /app", unfollowed.StatusCode, unfollowed.Location)
+	}
+}
+
+func TestRunProbeDelayExcludesSlotQueueWait(t *testing.T) {
+	server := probeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	withProbeProxies(t, "node-a")
+
+	for i := 0; i < probeConcurrency; i++ {
+		probeSlots <- struct{}{}
+	}
+	released := false
+	defer func() {
+		if !released {
+			for i := 0; i < probeConcurrency; i++ {
+				<-probeSlots
+			}
+		}
+	}()
+	time.AfterFunc(180*time.Millisecond, func() {
+		<-probeSlots
+	})
+
+	result := runProbe(context.Background(), probeRequest{
+		url:       server.URL,
+		proxyName: "node-a",
+		timeout:   2000 * time.Millisecond,
+	})
+	for i := 0; i < probeConcurrency-1; i++ {
+		<-probeSlots
+	}
+	released = true
+
+	if result == nil || result.Error != "" {
+		t.Fatalf("result = %+v, want success", result)
+	}
+	if result.Delay >= 150 {
+		t.Errorf("delay = %dms, want < 150ms (slot wait must not be included)", result.Delay)
+	}
+}
+
+func TestHandleHttpProbeUtlsNegotiatesHttp11OverH2CapableServer(t *testing.T) {
+	var negotiated string
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil {
+			negotiated = r.TLS.NegotiatedProtocol
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ip=203.0.113.9\nloc=US\n"))
+	}))
+	server.EnableHTTP2 = true
+	server.TLS = &stdtls.Config{
+		NextProtos: []string{"h2", "http/1.1"},
+	}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	certPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: server.Certificate().Raw,
+	})
+	if err := ca.AddCertificate(string(certPEM)); err != nil {
+		t.Fatalf("ca.AddCertificate: %v", err)
+	}
+	t.Cleanup(ca.ResetCertificate)
+
+	withProbeProxies(t, "node-a")
+
+	res := handleHttpProbe(&HttpProbeParams{
+		ProxyName: "node-a",
+		Url:       server.URL + "/cdn-cgi/trace",
+		Timeout:   3000,
+		MaxBody:   2048,
+		UseUtls:   true,
+	})
+	if res.Error != "" {
+		t.Fatalf("utls probe error = %q (%s)", res.Error, res.Message)
+	}
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, want 200", res.StatusCode)
+	}
+	if negotiated != "http/1.1" {
+		t.Errorf("negotiated ALPN = %q, want http/1.1", negotiated)
+	}
+	if !strings.Contains(res.Body, "loc=US") {
+		t.Errorf("body = %q, want loc=US", res.Body)
+	}
+}
+
+func TestHandleHttpProbeUtlsLiveEndpoints(t *testing.T) {
+	if os.Getenv("FLCLASH_LIVE_PROBE_TEST") != "1" {
+		t.Skip("set FLCLASH_LIVE_PROBE_TEST=1 to run live HTTPS uTLS probe check")
+	}
+	withProbeProxies(t, "DIRECT")
+
+	cf := handleHttpProbe(&HttpProbeParams{
+		ProxyName: "DIRECT",
+		Url:       "https://chatgpt.com/cdn-cgi/trace",
+		Timeout:   8000,
+		MaxBody:   4096,
+		UseUtls:   true,
+	})
+	if cf.Error != "" || cf.StatusCode != http.StatusOK || !strings.Contains(cf.Body, "loc=") {
+		t.Fatalf("chatgpt trace via uTLS failed: %+v", cf)
+	}
+
+	gm := handleHttpProbe(&HttpProbeParams{
+		ProxyName:  "DIRECT",
+		Url:        "https://gemini.google.com/",
+		Timeout:    8000,
+		MaxBody:    1572864,
+		NoRedirect: false,
+		UseUtls:    true,
+		ScanMarker: `,2,1,200,"`,
+	})
+	if gm.Error != "" || gm.StatusCode == 0 || gm.Body == "" {
+		t.Fatalf("gemini via uTLS failed: %+v", gm)
+	}
+	t.Logf("live uTLS chatgpt: status=%d delay=%dms len=%d; gemini: status=%d url=%s delay=%dms len=%d hasMarker=%v",
+		cf.StatusCode, cf.Delay, len(cf.Body), gm.StatusCode, gm.Url, gm.Delay, len(gm.Body), strings.Contains(gm.Body, `,2,1,200,"`))
+}
+
+type slowDialProxy struct {
+	constant.Proxy
+	dialDelay time.Duration
+	dials     *atomic.Int32
+}
+
+func (p *slowDialProxy) DialContext(ctx context.Context, metadata *constant.Metadata) (constant.Conn, error) {
+	p.dials.Add(1)
+	if p.dialDelay > 0 {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(p.dialDelay):
+		}
+	}
+	return p.Proxy.DialContext(ctx, metadata)
+}
+
+func withSlowDialProxy(t *testing.T, name string, dialDelay time.Duration) *atomic.Int32 {
+	t.Helper()
+	var dials atomic.Int32
+	proxies := map[string]constant.Proxy{
+		name: &slowDialProxy{
+			Proxy:     namedProxy(name),
+			dialDelay: dialDelay,
+			dials:     &dials,
+		},
+	}
+	tunnel.UpdateProxies(proxies, nil)
+	t.Cleanup(func() { tunnel.UpdateProxies(nil, nil) })
+	return &dials
+}
+
+func TestHandleHttpProbeWarmSamplesReusesConnectionAndExcludesColdDial(t *testing.T) {
+	var hits atomic.Int32
+	server := probeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":"unauthenticated"}`))
+	})
+	dials := withSlowDialProxy(t, "node-a", 180*time.Millisecond)
+
+	res := handleHttpProbe(&HttpProbeParams{
+		ProxyName:   "node-a",
+		Url:         server.URL + "/",
+		Timeout:     2500,
+		MaxBody:     2048,
+		NoRedirect:  true,
+		WarmSamples: 2,
+	})
+	if res.Error != "" {
+		t.Fatalf("error = %q (%s), want none", res.Error, res.Message)
+	}
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("status = %d, want 401", res.StatusCode)
+	}
+	if got := hits.Load(); got != 3 {
+		t.Errorf("server hits = %d, want 3 (1 initial + 2 warm)", got)
+	}
+	if got := dials.Load(); got != 1 {
+		t.Errorf("dial count = %d, want 1 (connection must be reused)", got)
+	}
+	if res.Delay >= 140 {
+		t.Errorf("delay = %dms, want < 140ms (cold 180ms dial must be excluded)", res.Delay)
+	}
+}
+
+func TestHandleHttpProbeWarmSamplesSkipsBlockedStatusAndHandlesClose(t *testing.T) {
+	var blockedHits atomic.Int32
+	blockedServer := probeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		blockedHits.Add(1)
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("blocked"))
+	})
+	withProbeProxies(t, "node-a")
+
+	blockedRes := handleHttpProbe(&HttpProbeParams{
+		ProxyName:   "node-a",
+		Url:         blockedServer.URL + "/",
+		Timeout:     2000,
+		MaxBody:     2048,
+		WarmSamples: 2,
+	})
+	if blockedRes.StatusCode != http.StatusForbidden {
+		t.Errorf("status = %d, want 403", blockedRes.StatusCode)
+	}
+	if got := blockedHits.Load(); got != 1 {
+		t.Errorf("blocked hits = %d, want 1 (must not send warm samples after 403)", got)
+	}
+
+	var closeHits atomic.Int32
+	closeServer := probeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		closeHits.Add(1)
+		w.Header().Set("Connection", "close")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+	closeRes := handleHttpProbe(&HttpProbeParams{
+		ProxyName:   "node-a",
+		Url:         closeServer.URL + "/",
+		Timeout:     2000,
+		MaxBody:     2048,
+		WarmSamples: 1,
+	})
+	if closeRes.Error != "" || closeRes.StatusCode != http.StatusOK {
+		t.Fatalf("closeRes = %+v, want 200 ok", closeRes)
+	}
+	if got := closeHits.Load(); got != 1 {
+		t.Errorf("Connection: close hits = %d, want 1 (skip redundant cold redial)", got)
+	}
+}
+
+func TestHandleHttpProbePreWarmUtlsReusesConnectionForScanPage(t *testing.T) {
+	var headHits atomic.Int32
+	var getHits atomic.Int32
+	marker := `,2,1,200,"USA"`
+	payload := strings.Repeat("a", 80*1024) + marker + strings.Repeat("b", 120*1024)
+
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			headHits.Add(1)
+			w.Header().Set("Location", "/app")
+			w.WriteHeader(http.StatusFound)
+			return
+		}
+		getHits.Add(1)
+		if r.URL.Path == "/" {
+			http.Redirect(w, r, "/app", http.StatusFound)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(payload))
+	}))
+	server.EnableHTTP2 = true
+	server.TLS = &stdtls.Config{
+		NextProtos: []string{"h2", "http/1.1"},
+	}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	certPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: server.Certificate().Raw,
+	})
+	if err := ca.AddCertificate(string(certPEM)); err != nil {
+		t.Fatalf("ca.AddCertificate: %v", err)
+	}
+	t.Cleanup(ca.ResetCertificate)
+
+	dials := withSlowDialProxy(t, "node-a", 180*time.Millisecond)
+
+	res := handleHttpProbe(&HttpProbeParams{
+		ProxyName:  "node-a",
+		Url:        server.URL + "/",
+		Timeout:    3000,
+		MaxBody:    524288,
+		NoRedirect: false,
+		UseUtls:    true,
+		ScanMarker: `,2,1,200,"`,
+		PreWarm:    true,
+	})
+	if res.Error != "" {
+		t.Fatalf("error = %q (%s), want none", res.Error, res.Message)
+	}
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, want 200", res.StatusCode)
+	}
+	if !strings.Contains(res.Body, marker) {
+		t.Errorf("body missing marker: %q", res.Body)
+	}
+	if got := headHits.Load(); got != 1 {
+		t.Errorf("HEAD hits = %d, want 1", got)
+	}
+	if got := getHits.Load(); got != 2 {
+		t.Errorf("GET hits = %d, want 2 (/ -> /app)", got)
+	}
+	if got := dials.Load(); got != 1 {
+		t.Errorf("dial count = %d, want 1 (GET must reuse pre-warmed uTLS socket)", got)
+	}
+	if res.Delay >= 140 {
+		t.Errorf("delay = %dms, want < 140ms (cold 180ms dial must be excluded)", res.Delay)
+	}
+}
+
+func TestHandleHttpProbeReportsHandshakeTtfbSamplesHeadersAndHttp2(t *testing.T) {
+	var hits atomic.Int32
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := hits.Add(1)
+		w.Header().Set("Cf-Mitigated", "challenge")
+		w.Header().Set("Retry-After", "42")
+		if n == 3 {
+			// Simulate a transient 500 during warm sampling so loss is observable.
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	server.EnableHTTP2 = true
+	server.TLS = &stdtls.Config{
+		NextProtos: []string{"h2", "http/1.1"},
+	}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	certPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: server.Certificate().Raw,
+	})
+	if err := ca.AddCertificate(string(certPEM)); err != nil {
+		t.Fatalf("ca.AddCertificate: %v", err)
+	}
+	t.Cleanup(ca.ResetCertificate)
+
+	withSlowDialProxy(t, "node-h2", 60*time.Millisecond)
+
+	res := handleHttpProbe(&HttpProbeParams{
+		ProxyName:       "node-h2",
+		Url:             server.URL + "/models",
+		Timeout:         3000,
+		MaxBody:         256,
+		WarmSamples:     3,
+		WarmSampleGapMs: 10,
+		PreferHTTP2:     true,
+	})
+	if res.Error != "" {
+		t.Fatalf("error = %q (%s), want none", res.Error, res.Message)
+	}
+	if res.Protocol != "HTTP/2.0" {
+		t.Errorf("protocol = %q, want HTTP/2.0", res.Protocol)
+	}
+	if res.HandshakeMs < 40 {
+		t.Errorf("handshakeMs = %d, want >= 40ms (includes 60ms dial)", res.HandshakeMs)
+	}
+	if res.CfMitigated != "challenge" {
+		t.Errorf("cfMitigated = %q, want challenge", res.CfMitigated)
+	}
+	if res.RetryAfter != "42" {
+		t.Errorf("retryAfter = %q, want 42", res.RetryAfter)
+	}
+	if res.SampleAttempts != 2 || len(res.Samples) != 1 {
+		t.Errorf("samples = %v (attempts=%d), want 1 success out of 2 attempts before 500 stop", res.Samples, res.SampleAttempts)
+	}
+}
+
+func TestHandleHttpProbeCheckWebSocketUpgrade(t *testing.T) {
+	var gotUpgrade, gotKey, gotVersion string
+	server := probeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		gotUpgrade = r.Header.Get("Upgrade")
+		gotKey = r.Header.Get("Sec-WebSocket-Key")
+		gotVersion = r.Header.Get("Sec-WebSocket-Version")
+		if r.URL.Path == "/cf" {
+			w.Header().Set("Cf-Mitigated", "challenge")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("<html>Just a moment...</html>"))
+			return
+		}
+		hj, ok := w.(http.Hijacker)
+		if !ok {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		conn, rw, err := hj.Hijack()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, _ = rw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+		_ = rw.Flush()
+	})
+	withProbeProxies(t, "node-ws")
+
+	okRes := handleHttpProbe(&HttpProbeParams{
+		ProxyName:      "node-ws",
+		Url:            server.URL + "/ws",
+		Timeout:        2000,
+		CheckWebSocket: true,
+	})
+	if okRes.Error != "" || okRes.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("ws res = %+v, want 101 Switching Protocols", okRes)
+	}
+	if !strings.EqualFold(gotUpgrade, "websocket") || gotKey == "" || gotVersion != "13" {
+		t.Errorf("ws headers = upgrade:%q key:%q ver:%q, want websocket/non-empty/13", gotUpgrade, gotKey, gotVersion)
+	}
+
+	cfRes := handleHttpProbe(&HttpProbeParams{
+		ProxyName:      "node-ws",
+		Url:            server.URL + "/cf",
+		Timeout:        2000,
+		MaxBody:        1024,
+		CheckWebSocket: true,
+	})
+	if cfRes.StatusCode != http.StatusForbidden || cfRes.CfMitigated != "challenge" {
+		t.Errorf("cf ws res = status:%d cf:%q, want 403 challenge", cfRes.StatusCode, cfRes.CfMitigated)
 	}
 }

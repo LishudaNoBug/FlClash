@@ -9,17 +9,13 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:prism_ui/l10n.dart';
 
-var _currentLocale = const Locale('en');
+const _defaultLocale = Locale('zh');
 
-AppLocalizations get currentAppLocalizations =>
-    lookupAppLocalizations(_currentLocale);
+AppLocalizations get currentAppLocalizations => const AppLocalizations();
 
-AppLocalizations loadAppLocalizations(Locale locale) {
-  _currentLocale = AppLocalizations.delegate.isSupported(locale)
-      ? locale
-      : const Locale('en');
-  Intl.defaultLocale = Intl.canonicalizedLocale(_currentLocale.toString());
-  return lookupAppLocalizations(_currentLocale);
+AppLocalizations loadAppLocalizations([Locale locale = _defaultLocale]) {
+  Intl.defaultLocale = Intl.canonicalizedLocale(_defaultLocale.toString());
+  return const AppLocalizations();
 }
 
 // AppLocalizations.delegate would not move currentAppLocalizations along.

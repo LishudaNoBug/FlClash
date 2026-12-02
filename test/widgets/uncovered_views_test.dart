@@ -194,10 +194,17 @@ void main() {
     expect(tester.takeException(), null);
   });
 
-  testWidgets('the proxies menu sorts by delay and hides timed-out proxies', (
+  testWidgets('the proxies menu omits global sort and hide-timeout controls', (
     tester,
   ) async {
-    final container = _containerFor(tester);
+    final profile = Profile.normal();
+    final container = _containerFor(
+      tester,
+      profiles: [profile],
+      overrides: [
+        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+      ],
+    );
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -209,37 +216,9 @@ void main() {
     final l10n = currentAppLocalizations;
 
     await openProxiesMenu(tester);
-    await tester.tap(inMenu(find.text(l10n.sort)));
-    await tester.pumpAndSettle();
-    await tester.tap(inMenu(find.text(l10n.delay)));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(proxiesStyleSettingProvider).sortType,
-      ProxiesSortType.delay,
-    );
-
-    await openProxiesMenu(tester);
-    expect(
-      inMenu(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(l10n.hideTimeoutProxies),
-            matching: find.byType(Row),
-          ),
-          matching: find.byGlyph(AppGlyphs.check),
-        ),
-      ),
-      findsNothing,
-    );
-    await tester.tap(inMenu(find.text(l10n.hideTimeoutProxies)));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(proxiesStyleSettingProvider).hideTimeoutProxies,
-      isTrue,
-    );
-    expect(find.byType(PopupMenu), findsNothing);
+    expect(inMenu(find.text(l10n.sort)), findsNothing);
+    expect(inMenu(find.text(l10n.hideTimeoutProxies)), findsNothing);
+    expect(inMenu(find.text(l10n.style)), findsOneWidget);
   });
 
   testWidgets('about view renders version and link sections', (tester) async {

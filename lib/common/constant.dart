@@ -104,6 +104,13 @@ const coreConnectionWaitDuration = Duration(seconds: 10);
 /// Keep at or below the Core's delay-test concurrency (`delayTestConcurrency`
 /// in core/delay.go).
 const maxConcurrentDelayTests = 32;
+const maxConcurrentPurityTests = 4;
+const maxConcurrentAiFastProbes = 6;
+const maxConcurrentAiVerifyProbes = 4;
+const maxConcurrentAiCalibrateProbes = 4;
+const purityTestTimeoutDuration = Duration(seconds: 10);
+const topTierSPurityBackfillLimit = 5;
+const topTierSPurityBackfillInterval = Duration(milliseconds: 1500);
 const maxConcurrentImports = 4;
 const maxConcurrentIconLoads = 8;
 
@@ -134,6 +141,10 @@ const configKey = 'config';
 const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
+const proxyGroupViewPrefsKey = 'proxy_group_view_prefs';
+const aiDualTrackProfilePrefsKey = 'ai_dual_track_profile_prefs';
+const aiAutoProbePrefsKey = 'ai_auto_probe_prefs';
+const speedTestConfigKey = 'speed_test_config';
 const repository = 'chen08209/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

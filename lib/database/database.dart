@@ -22,8 +22,10 @@ part 'icons.dart';
 part 'ip_qualities.dart';
 part 'mitm_modules.dart';
 part 'profiles.dart';
+part 'proxy_purities.dart';
 part 'rules.dart';
 part 'scripts.dart';
+part 'traffic_stats.dart';
 
 @DriftDatabase(
   tables: [
@@ -38,7 +40,10 @@ part 'scripts.dart';
     CustomProxies,
     ProxyDialers,
     IpQualities,
+    ProxyPurities,
     MitmModules,
+    DailyTraffics,
+    DailyDomainTraffics,
   ],
   daos: [
     ProfilesDao,
@@ -51,14 +56,16 @@ part 'scripts.dart';
     CustomProxiesDao,
     ProxyDialersDao,
     IpQualitiesDao,
+    ProxyPuritiesDao,
     MitmModulesDao,
+    TrafficStatsDao,
   ],
 )
 class Database extends _$Database {
   Database([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 30;
 
   static LazyDatabase _openConnection() {
     return LazyDatabase(() async {
@@ -147,6 +154,19 @@ class Database extends _$Database {
           await _addColumnIfMissing(m, mitmModules, mitmModules.accepted);
           await _recordMitmConsent();
         }
+        if (from < 27) {
+          await _createTableIfMissing(m, proxyPurities);
+        }
+        if (from < 28) {
+          await _createTableIfMissing(m, dailyTraffics);
+          await _createTableIfMissing(m, dailyDomainTraffics);
+        }
+        if (from < 29) {
+          await _migrateProxyPuritiesPerProfile(m);
+        }
+        if (from < 30) {
+          await _addColumnIfMissing(m, profiles, profiles.hoverText);
+        }
       }),
       beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
     );
@@ -188,6 +208,34 @@ class Database extends _$Database {
       return;
     }
     await m.renameColumn(table, oldName, column);
+  }
+
+  Future<void> _migrateProxyPuritiesPerProfile(Migrator m) async {
+    final cols = await _columnsOf(proxyPurities.actualTableName);
+    if (cols.isEmpty) {
+      await m.createTable(proxyPurities);
+      return;
+    }
+    if (cols.contains('profile_id')) {
+      return;
+    }
+    await customStatement(
+      'CREATE TABLE proxy_purities_v28 ('
+      'profile_id INTEGER NOT NULL DEFAULT 0, '
+      'proxy_name TEXT NOT NULL, '
+      'purity TEXT NOT NULL, '
+      'checked_at INTEGER NOT NULL, '
+      'PRIMARY KEY (profile_id, proxy_name))',
+    );
+    await customStatement(
+      'INSERT OR REPLACE INTO proxy_purities_v28 '
+      '(profile_id, proxy_name, purity, checked_at) '
+      'SELECT 0, proxy_name, purity, checked_at FROM proxy_purities',
+    );
+    await customStatement('DROP TABLE proxy_purities');
+    await customStatement(
+      'ALTER TABLE proxy_purities_v28 RENAME TO proxy_purities',
+    );
   }
 
   /// A profile keeps the rules it applied when it ran a script or added rules.

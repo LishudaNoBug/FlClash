@@ -1,63 +1,46 @@
 # AGENTS.md
 
-This file is the entry point for AI coding agents working in this repository. Keep it small: each rule below is the
-one-line form, and its explanation lives in the linked `.agents/` file.
+Entry point for AI coding agents in this repository. Keep edits surgical and fast.
 
-## Start Here
+## Scope & Platforms
 
-Read these files before making changes:
-
-- [.agents/project.md](.agents/project.md): project overview, versions, and build dependencies.
-- [.agents/commands.md](.agents/commands.md): build, development, code generation, and test commands.
-- [.agents/rules.md](.agents/rules.md): lint, testing, generated-code, and workflow rules.
-
-Read these only when the task touches their area:
-
-- [.agents/architecture.md](.agents/architecture.md): core integration, providers, database, managers, build system, and
-  local plugins.
-- [.agents/setting-changes.md](.agents/setting-changes.md): whether a changed setting is patched live, re-applies the
-  profile, or asks for an Android VPN restart.
-- [.agents/surfaces.md](.agents/surfaces.md): fill levels, selection and status colors, and the few borders that
-  remain, for any change to how a surface is colored.
-- [.agents/ios-measurements.md](.agents/ios-measurements.md): measured iOS values the iOS-style surfaces and motion
-  follow, and the deliberate deviations from them.
-- [.agents/agent-config.md](.agents/agent-config.md): where agent guidance belongs, the repo skills in
-  `.agents/skills/`, and worktree hygiene.
-- [.agents/flutter-upgrade.md](.agents/flutter-upgrade.md): SDK-pinned workarounds to recheck before changing the
-  Flutter version.
+- **Target platforms**: **Windows** and **Android** only. Ignore macOS and Linux adaptation unless explicitly requested.
+- **Locale**: **Chinese only**. Edit shared UI copy in `lib/l10n/l10n.dart` (one standalone class) or inline Chinese strings where local.
+- **On-demand docs**: Do **not** pre-read `.agents/` before starting work. Open a reference file only when the task directly touches its area:
+  - [.agents/project.md](.agents/project.md): SDK versions and local packages.
+  - [.agents/commands.md](.agents/commands.md): build, codegen, and test commands.
+  - [.agents/rules.md](.agents/rules.md): lint, UI, Core safety, lifecycle, and testing invariants.
+  - [.agents/architecture.md](.agents/architecture.md): module ownership map (Core, state, DB, UI, plugins).
+  - [.agents/surfaces.md](.agents/surfaces.md): `SurfaceLevel`, colors, state marks, and borders.
+  - [.agents/setting-changes.md](.agents/setting-changes.md): live update vs. profile re-apply vs. Android VPN restart.
 
 ## Highest Priority Rules
 
-- Implement an explicitly requested, scoped, low-risk change directly. Do not require brainstorming, design documents,
-  implementation plans, multiple-option proposals, or repeated confirmation; ask only when ambiguity, destructive
-  impact, extra authority, or scope expansion could change the result.
-- The request sets the scope: an unrequested fix, cleanup, or refactor is a follow-up in the summary. Edit surgically,
-  keep scratch checks out of the repository, and commit tests only where the task or the neighbouring code keeps them.
-- A comment carries only what the code cannot say; never restate, narrate the change, or keep commented-out code. The
-  `comment-density` gate fails a file whose added lines exceed 5% standalone comments. See Comments in
-  [rules.md](.agents/rules.md).
-- Start FlClash on the host only as a safe mode build, and end only processes you started, by recorded pid; never kill
-  by name. See Running the App Locally in [rules.md](.agents/rules.md).
-- Use `flutter test`, not `dart test`. Run code generation after changing models, providers, or the database schema,
-  and never edit generated files.
-- Desktop Core process convergence belongs to `lib/core/desktop/` and Android service intent arbitration to
-  `ServiceState`; UI and providers request transitions, never own them. Keep start/stop/restart latest-intent-safe.
-  See Lifecycle Rules in [rules.md](.agents/rules.md).
-- Commits follow Conventional Commits, carry no `Co-authored-by` trailer for a coding agent, and land follow-ups as
-  regular commits. See Commit Messages in [rules.md](.agents/rules.md).
-- Never write machine-local identifiers into the repository: the home directory or user name, an absolute checkout
-  path, the host name, or a personal email. Use `$HOME`, a repository-relative path, or a placeholder.
-- Round every corner with a superellipse from `prism_ui/lib/shape.dart`; `test/lint/superellipse_corners_test.dart`
-  enforces it. See Corner Radius in [rules.md](.agents/rules.md).
-- Anything that moves drops no frame while it moves and at most one as it starts (8 ms of UI work at 120 Hz). See UI
-  Frame Budget in [rules.md](.agents/rules.md).
-- Follow `lint_options.yaml`: single quotes, trailing commas, `child:` last, no `print()`, const/final, declared return
-  types.
-- Before reporting done, run `flutter pub get`, `flutter analyze --no-fatal-infos`, and the covering `flutter test`
-  suites. Say which check was skipped when a toolchain the build hook needs (Go, and on Linux and Windows `cargo`) is
-  missing.
+- **Communication style**: Keep replies concise and in plain Chinese, speaking to the user as a product manager / non-programmer. Avoid code jargon, class/widget/variable names, file paths, or implementation details unless explicitly requested; describe UI, layout, and trade-offs from a user/product perspective.
+- Implement explicitly requested, scoped, low-risk changes directly without unnecessary plans or confirmations; ask only when ambiguity or destructive impact could change the result.
+- Keep scope tight; list unrequested fixes/refactors as follow-ups. Never commit scratch files or machine-local identifiers (home paths, usernames, hostnames, personal emails).
+- Follow `lint_options.yaml`: single quotes, trailing commas, `child:` last, no `print()`, `const`/`final`, declared return types. Throw `MessageException` for user-facing errors.
+- UI uses `prism_ui` without Material/Cupertino imports. Follow [ui-work](.agents/skills/ui-work/SKILL.md) for component conventions.
+- Core lifecycle ownership: desktop process convergence lives in `lib/core/desktop/` (`DesktopCoreLifecycle` / `CoreProcessLease`), Android service arbitration in native `ServiceState`. UI/providers only request transitions.
+- Start FlClash locally only in safe mode (`--dart-define=SAFE_MODE=true`), and only stop PIDs you started (never kill by process name).
+- On Windows, **do not** run `flutter build windows` automatically (run it only when explicitly requested by the user; otherwise provide the `flutter build windows` command in the final response), and never terminate running `FlClash` / `FlClashCore` processes.
+- Never manually edit generated files (`lib/**/generated/**`). Use `flutter test`, never `dart test`, for root package tests.
+- Commits follow Conventional Commits without agent `Co-authored-by` trailers. Keep comments minimal and high-signal (why, not what).
+
+## Fast Development Rules
+
+- Search task-relevant directories with `rg` and read the matching line ranges. `.rgignore` filters generated code, `core/Clash.Meta/`, build outputs, and unused platforms from default searches. Use a direct file path when inspecting an excluded file.
+- Prefer hand-written Riverpod `NotifierProvider`/`Provider` and plain Dart classes for new UI/ephemeral state instead of `@riverpod`/`@freezed` to avoid running `build_runner`.
+- Keep new UI/feature modules small (<500 lines) instead of growing monolith files.
+- **Verification (Keep It Fast — Do Not Over-Test)**:
+  - Skip `flutter pub get` unless `pubspec.yaml` changed.
+  - **Documentation or search filters only**: check the diff, affected links, and search results as applicable.
+  - **Dart copy / minor UI styling tweaks**: run `dart format` and `flutter analyze --no-fatal-infos` on the touched Dart files. Skip `flutter test`.
+  - **Logic / state / interaction changes**: batch `dart format <touched files>` + `flutter analyze --no-fatal-infos <touched files>` + **one single** `flutter test` call with **only the 1–3 directly relevant test files** (use `--name` to narrow large files).
+  - **Never run broad regression sweeps by default**: skip `test/lint/`, `test/models/config_test.dart`, `test/widgets/uncovered_views_test.dart`, `test/providers/state_derived_test.dart`, and other peripheral suites unless directly editing their target or explicitly asked by the user. Never split checks into multiple sequential `flutter test` cold starts.
+  - Analyze only `<touched files>` (avoid full `lib/` analyze unless changing widely-used public model/provider signatures).
+  - For Dart/UI-only test loops, `hooks.user_defines.setup.build_assets: false` in `pubspec.yaml` skips Go/Helper build hooks (restore `true` before building binaries).
 
 ## Repo Skills
 
-Use the skills in `.agents/skills/` when a task matches their descriptions; `.claude/skills/` symlinks expose them to
-Claude Code. They cover localization, UI work, UI performance, core/platform changes, and pre-commit structural review.
+Load a skill from `.agents/skills/` only when the task matches: `ui-work`, `core-platform`, `localization`.

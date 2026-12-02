@@ -111,6 +111,9 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profileType = profile?.type ?? ProfileType.file;
   final overrides = ref.watch(profileOverridesProvider(profileId));
   final allProfileProviders = ref.watch(profileProvidersProvider);
+  final aiDualTrackEnabled = ref.watch(
+    profileAiDualTrackEnabledProvider(profileId),
+  );
   final mitmModules =
       rsFeature &&
           ref.watch(
@@ -162,6 +165,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     script: script,
     overrides: overrides,
     exitTargets: profile?.exitTargets ?? const {},
+    aiDualTrackEnabled: aiDualTrackEnabled,
   );
 }
 

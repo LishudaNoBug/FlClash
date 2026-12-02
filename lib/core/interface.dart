@@ -178,6 +178,16 @@ abstract class CoreHandlerInterface {
     );
   }
 
+  Future<ProxiesData> previewProfile(PreviewProfileParams params) {
+    return _query(
+      CoreMethod.profilePreview,
+      _model(ProxiesData.fromJson),
+      arguments: params.toJson(),
+    );
+  }
+
+  Future<void> clearPreview() => _command(CoreMethod.profileClearPreview);
+
   Future<ProxiesData> getProxies() {
     return _query(CoreMethod.proxyList, _model(ProxiesData.fromJson));
   }
@@ -330,6 +340,13 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.connectionClose, arguments: {'id': id});
   }
 
+  Future<void> closeGroupConnections(String groupName) {
+    return _command(
+      CoreMethod.connectionCloseGroup,
+      arguments: {'name': groupName},
+    );
+  }
+
   Future<void> closeConnections() => _command(CoreMethod.connectionCloseAll);
 
   Future<void> resetConnections() => _command(CoreMethod.connectionReset);
@@ -381,6 +398,50 @@ abstract class CoreHandlerInterface {
         params.timeout,
         budgetFactor: serviceSweepBudgetFactor,
       ),
+    );
+  }
+
+  Future<GooglePurityResult> googlePurity(GooglePurityParams params) {
+    return _query(
+      CoreMethod.probeGooglePurity,
+      _model(GooglePurityResult.fromJson),
+      arguments: params.toJson(),
+      timeout: coreGuardFor(params.timeout, budgetFactor: 3),
+    );
+  }
+
+  Future<HttpProbeResult> httpProbe(HttpProbeParams params) {
+    return _query(
+      CoreMethod.probeHttp,
+      _model(HttpProbeResult.fromJson),
+      arguments: params.toJson(),
+      timeout: coreGuardFor(params.timeout),
+    );
+  }
+
+  Future<AiTelemetrySnapshot> getAiTelemetry() {
+    return _query(
+      CoreMethod.probeAiTelemetry,
+      _model(AiTelemetrySnapshot.fromJson),
+    );
+  }
+
+  Future<SpeedTestResult> speedTest(SpeedTestParams params) {
+    final directions =
+        (params.downloadBytes > 0 ? 1 : 0) + (params.uploadBytes > 0 ? 1 : 0);
+    final budgetMs = params.phaseTimeout * (directions > 0 ? directions : 1);
+    return _query(
+      CoreMethod.probeSpeedTest,
+      _model(SpeedTestResult.fromJson),
+      arguments: params.toJson(),
+      timeout: Duration(milliseconds: budgetMs + 15000),
+    );
+  }
+
+  Future<void> cancelSpeedTest({String testId = ''}) {
+    return _command(
+      CoreMethod.probeCancelSpeedTest,
+      arguments: {if (testId.isNotEmpty) 'test-id': testId},
     );
   }
 

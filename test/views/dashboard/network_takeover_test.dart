@@ -23,35 +23,38 @@ class _RowCase {
     this.title,
     this.read, {
     this.initial = false,
+    this.rowTapFlips = false,
   });
 
   final String name;
   final Widget card;
-  final String title;
+  final String Function() title;
   final bool Function(ProviderContainer container) read;
   final bool initial;
+  final bool rowTapFlips;
 }
 
 final _rowCases = <_RowCase>[
   _RowCase(
     'system proxy',
     const NetworkTakeoverCard(),
-    'System proxy',
+    () => currentAppLocalizations.systemProxy,
     (container) => container.read(networkSettingProvider).systemProxy,
     initial: true,
   ),
   _RowCase(
     'TUN',
     const NetworkTakeoverCard(),
-    'TUN',
+    () => currentAppLocalizations.tun,
     (container) => container.read(patchClashConfigProvider).tun.enable,
   ),
   _RowCase(
     'VPN',
     const VpnCard(),
-    'VPN',
+    () => 'VPN',
     (container) => container.read(vpnSettingProvider).enable,
     initial: true,
+    rowTapFlips: true,
   ),
 ];
 
@@ -115,18 +118,75 @@ void main() {
       expect(testCase.read(container), testCase.initial);
     });
 
-    testWidgets('tapping the ${testCase.name} row flips it in place', (
-      tester,
-    ) async {
-      await pumpCard(tester, testCase.card);
+    testWidgets(
+      testCase.rowTapFlips
+          ? 'tapping the ${testCase.name} row flips it in place'
+          : 'tapping the ${testCase.name} row outside its switch does not flip it',
+      (tester) async {
+        await pumpCard(tester, testCase.card);
 
-      await tester.tap(find.text(testCase.title).last);
-      await tester.pumpAndSettle();
+        await tester.tap(find.text(testCase.title()).last);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(Scaffold), findsNothing);
-      expect(testCase.read(container), !testCase.initial);
-    });
+        expect(find.byType(Scaffold), findsNothing);
+        expect(
+          testCase.read(container),
+          testCase.rowTapFlips ? !testCase.initial : testCase.initial,
+        );
+      },
+    );
   }
+
+  testWidgets('takeover tiles only flip when tapping the switch button', (
+    tester,
+  ) async {
+    Future<void> pumpTile(TakeoverSwitch kind) async {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TestApp(
+            child: HostScaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 320,
+                  height: 56,
+                  child: DashboardDensityScope(
+                    density: DashboardDensity.compact,
+                    scale: 1,
+                    child: NetworkTakeoverTile(kind),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpTile(TakeoverSwitch.systemProxy);
+    expect(container.read(networkSettingProvider).systemProxy, isTrue);
+
+    await tester.tap(find.text(currentAppLocalizations.systemProxy));
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isTrue);
+
+    await tester.tap(find.byType(DashboardSwitch));
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isFalse);
+
+    await pumpTile(TakeoverSwitch.tun);
+    expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
+
+    await tester.tap(find.text(currentAppLocalizations.tun));
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
+
+    await tester.tap(find.byType(DashboardSwitch));
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+  });
 
   testWidgets('on glass a held switch turns its thumb into a lens', (
     tester,
@@ -156,7 +216,7 @@ void main() {
   testWidgets('a row says what it is set to', (tester) async {
     await pumpCard(tester, const NetworkTakeoverCard());
 
-    expect(find.text('Port 7890'), findsOneWidget);
+    expect(find.text(currentAppLocalizations.portValue(7890)), findsOneWidget);
     expect(find.text(currentAppLocalizations.disabled), findsOneWidget);
 
     await tester.tap(switchOf(_rowCases[1]));
@@ -202,12 +262,12 @@ void main() {
     expect(find.byType(ShapeBadge), findsNothing);
     expect(find.byType(DashboardSwitch), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('System proxy')).dx,
+      tester.getTopLeft(find.text(currentAppLocalizations.systemProxy)).dx,
       dashboardCardPadding(DashboardDensity.compact).left,
     );
     expect(tester.takeException(), isNull);
 
-    await pumpTile(200, TakeoverSwitch.tun);
+    await pumpTile(160, TakeoverSwitch.tun);
     expect(find.byType(ShapeBadge), findsNothing);
   });
 }

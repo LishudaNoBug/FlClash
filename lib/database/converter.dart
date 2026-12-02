@@ -98,3 +98,17 @@ class IpQualityConverter extends TypeConverter<IpQuality, String> {
     return json.encode(value.toJson());
   }
 }
+
+class ProxyPurityConverter extends TypeConverter<ProxyPurity, String> {
+  const ProxyPurityConverter();
+
+  @override
+  ProxyPurity fromSql(String fromDb) {
+    return ProxyPurity.fromJson(Map<String, Object?>.from(json.decode(fromDb)));
+  }
+
+  @override
+  String toSql(ProxyPurity value) {
+    return json.encode(value.toJson());
+  }
+}

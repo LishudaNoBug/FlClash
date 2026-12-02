@@ -28,10 +28,12 @@ const (
 	configDecryptMethod  CoreMethod = "config.decrypt"
 	configReadMethod     CoreMethod = "config.read"
 
-	profileBaseMethod        CoreMethod = "profile.base"
-	profileOutboundsMethod   CoreMethod = "profile.outbounds"
-	profileBuildMethod       CoreMethod = "profile.build"
-	profileClearEffectMethod CoreMethod = "profile.clearEffect"
+	profileBaseMethod         CoreMethod = "profile.base"
+	profileOutboundsMethod    CoreMethod = "profile.outbounds"
+	profileBuildMethod        CoreMethod = "profile.build"
+	profileClearEffectMethod  CoreMethod = "profile.clearEffect"
+	profilePreviewMethod      CoreMethod = "profile.preview"
+	profileClearPreviewMethod CoreMethod = "profile.clearPreview"
 
 	proxyListMethod       CoreMethod = "proxy.list"
 	proxySelectMethod     CoreMethod = "proxy.select"
@@ -51,16 +53,17 @@ const (
 	ruleSetCompileMethod   CoreMethod = "ruleSet.compile"
 	geoUpdateMethod        CoreMethod = "geo.update"
 
-	trafficCurrentMethod     CoreMethod = "traffic.current"
-	trafficTotalMethod       CoreMethod = "traffic.total"
-	trafficResetMethod       CoreMethod = "traffic.reset"
-	connectionListMethod     CoreMethod = "connection.list"
-	connectionCountMethod    CoreMethod = "connection.count"
-	connectionCloseMethod    CoreMethod = "connection.close"
-	connectionCloseAllMethod CoreMethod = "connection.closeAll"
-	connectionResetMethod    CoreMethod = "connection.reset"
-	dnsClearCacheMethod      CoreMethod = "dns.clearCache"
-	networkChangedMethod     CoreMethod = "network.changed"
+	trafficCurrentMethod       CoreMethod = "traffic.current"
+	trafficTotalMethod         CoreMethod = "traffic.total"
+	trafficResetMethod         CoreMethod = "traffic.reset"
+	connectionListMethod       CoreMethod = "connection.list"
+	connectionCountMethod      CoreMethod = "connection.count"
+	connectionCloseMethod      CoreMethod = "connection.close"
+	connectionCloseGroupMethod CoreMethod = "connection.closeGroup"
+	connectionCloseAllMethod   CoreMethod = "connection.closeAll"
+	connectionResetMethod      CoreMethod = "connection.reset"
+	dnsClearCacheMethod        CoreMethod = "dns.clearCache"
+	networkChangedMethod       CoreMethod = "network.changed"
 
 	logStartMethod      CoreMethod = "log.start"
 	logStopMethod       CoreMethod = "log.stop"
@@ -69,8 +72,13 @@ const (
 	routeWatchMethod    CoreMethod = "route.watch"
 	routeCheckMethod    CoreMethod = "route.check"
 
-	probeOutboundIPMethod CoreMethod = "probe.outboundIp"
-	probeServicesMethod   CoreMethod = "probe.services"
+	probeOutboundIPMethod      CoreMethod = "probe.outboundIp"
+	probeServicesMethod        CoreMethod = "probe.services"
+	probeGooglePurityMethod    CoreMethod = "probe.googlePurity"
+	probeHttpMethod            CoreMethod = "probe.http"
+	probeAiTelemetryMethod     CoreMethod = "probe.aiTelemetry"
+	probeSpeedTestMethod       CoreMethod = "probe.speedTest"
+	probeCancelSpeedTestMethod CoreMethod = "probe.cancelSpeedTest"
 
 	mitmCertificateMethod         CoreMethod = "mitm.certificate"
 	mitmGenerateCertificateMethod CoreMethod = "mitm.generateCertificate"
@@ -134,6 +142,12 @@ type CoreOptions struct {
 type SetupBase struct {
 	Path    string `json:"path"`
 	Overlay string `json:"overlay"`
+}
+
+type PreviewProfileParams struct {
+	ProfileID int64      `json:"profile-id"`
+	Base      *SetupBase `json:"base,omitempty"`
+	Yaml      string     `json:"yaml,omitempty"`
 }
 
 type ProfileBase struct {
@@ -258,9 +272,10 @@ type RouteState struct {
 }
 
 type TestDelayParams struct {
-	ProxyName string `json:"proxy-name"`
-	TestUrl   string `json:"test-url"`
-	Timeout   int64  `json:"timeout"`
+	ProxyName        string `json:"proxy-name"`
+	TestUrl          string `json:"test-url"`
+	Timeout          int64  `json:"timeout"`
+	PreviewProfileID int64  `json:"preview-profile-id,omitempty"`
 }
 
 type Delay struct {

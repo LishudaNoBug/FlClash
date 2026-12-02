@@ -43,6 +43,18 @@ abstract class SetupBase with _$SetupBase {
 }
 
 @freezed
+abstract class PreviewProfileParams with _$PreviewProfileParams {
+  const factory PreviewProfileParams({
+    @JsonKey(name: 'profile-id') required int profileId,
+    @JsonKey(includeIfNull: false) SetupBase? base,
+    @JsonKey(includeIfNull: false) String? yaml,
+  }) = _PreviewProfileParams;
+
+  factory PreviewProfileParams.fromJson(Map<String, dynamic> json) =>
+      _$PreviewProfileParamsFromJson(json);
+}
+
+@freezed
 abstract class ProfileBase with _$ProfileBase {
   const factory ProfileBase({
     required Map<String, dynamic> config,
@@ -448,6 +460,8 @@ abstract class TestDelayParams with _$TestDelayParams {
     @JsonKey(name: 'proxy-name') required String proxyName,
     @JsonKey(name: 'test-url') required String testUrl,
     required int timeout,
+    @JsonKey(name: 'preview-profile-id', includeIfNull: false)
+    int? previewProfileId,
   }) = _TestDelayParams;
 
   factory TestDelayParams.fromJson(Map<String, Object?> json) =>
@@ -468,6 +482,8 @@ abstract class OutboundIpParams with _$OutboundIpParams {
     @JsonKey(name: 'proxy-name') @Default('') String proxyName,
     @Default([]) List<String> urls,
     required int timeout,
+    @JsonKey(name: 'preview-profile-id', includeIfNull: false)
+    int? previewProfileId,
   }) = _OutboundIpParams;
 
   factory OutboundIpParams.fromJson(Map<String, Object?> json) =>
@@ -520,6 +536,275 @@ abstract class ServiceCheckItem with _$ServiceCheckItem {
 
   factory ServiceCheckItem.fromJson(Map<String, Object?> json) =>
       _$ServiceCheckItemFromJson(json);
+}
+
+@freezed
+abstract class GooglePurityParams with _$GooglePurityParams {
+  const factory GooglePurityParams({
+    @JsonKey(name: 'proxy-name') @Default('') String proxyName,
+    required int timeout,
+    @JsonKey(name: 'preview-profile-id', includeIfNull: false)
+    int? previewProfileId,
+  }) = _GooglePurityParams;
+
+  factory GooglePurityParams.fromJson(Map<String, Object?> json) =>
+      _$GooglePurityParamsFromJson(json);
+}
+
+@freezed
+abstract class GooglePurityResult with _$GooglePurityResult {
+  const factory GooglePurityResult({
+    @Default(false) bool reachable,
+    @JsonKey(name: 'search-blocked') @Default(false) bool searchBlocked,
+    @JsonKey(name: 'youtube-bot-check') @Default(false) bool youtubeBotCheck,
+    @JsonKey(name: 'google-region') @Default('') String googleRegion,
+    @JsonKey(name: 'gemini-available') bool? geminiAvailable,
+    @Default(0) int delay,
+    @Default([]) List<String> chains,
+    String? error,
+  }) = _GooglePurityResult;
+
+  factory GooglePurityResult.fromJson(Map<String, Object?> json) =>
+      _$GooglePurityResultFromJson(json);
+}
+
+@immutable
+class HttpProbeParams {
+  const HttpProbeParams({
+    this.proxyName = '',
+    required this.url,
+    this.method,
+    this.headers,
+    required this.timeout,
+    this.maxBody,
+    this.noRedirect = false,
+    this.useUtls = false,
+    this.scanMarker,
+    this.previewProfileId,
+    this.warmSamples = 0,
+    this.warmSampleGapMs = 0,
+    this.preWarm = false,
+    this.disableKeepAlives = false,
+    this.preferHttp2 = false,
+    this.checkWebSocket = false,
+    this.ipVersion,
+  });
+
+  final String proxyName;
+  final String url;
+  final String? method;
+  final Map<String, String>? headers;
+  final int timeout;
+  final int? maxBody;
+  final bool noRedirect;
+  final bool useUtls;
+  final String? scanMarker;
+  final int? previewProfileId;
+  final int warmSamples;
+  final int warmSampleGapMs;
+  final bool preWarm;
+  final bool disableKeepAlives;
+  final bool preferHttp2;
+  final bool checkWebSocket;
+  final String? ipVersion;
+
+  Map<String, Object?> toJson() => {
+    'proxy-name': proxyName,
+    'url': url,
+    if (method != null && method!.isNotEmpty) 'method': method,
+    if (headers != null && headers!.isNotEmpty) 'headers': headers,
+    'timeout': timeout,
+    if (maxBody != null && maxBody! > 0) 'max-body': maxBody,
+    if (noRedirect) 'no-redirect': true,
+    if (useUtls) 'use-utls': true,
+    if (scanMarker != null && scanMarker!.isNotEmpty) 'scan-marker': scanMarker,
+    if (previewProfileId != null) 'preview-profile-id': previewProfileId,
+    if (warmSamples > 0) 'warm-samples': warmSamples,
+    if (warmSampleGapMs > 0) 'warm-sample-gap-ms': warmSampleGapMs,
+    if (preWarm) 'pre-warm': true,
+    if (disableKeepAlives) 'disable-keep-alives': true,
+    if (preferHttp2) 'prefer-http2': true,
+    if (checkWebSocket) 'check-websocket': true,
+    if (ipVersion != null && ipVersion!.isNotEmpty) 'ip-version': ipVersion,
+  };
+}
+
+@immutable
+class HttpProbeResult {
+  const HttpProbeResult({
+    this.statusCode = 0,
+    this.delay = 0,
+    this.handshakeMs = 0,
+    this.ttfbMs = 0,
+    this.samples = const [],
+    this.sampleAttempts = 0,
+    this.reusedSamples = 0,
+    this.protocol = '',
+    this.cfMitigated = '',
+    this.retryAfter = '',
+    this.location = '',
+    this.body = '',
+    this.url = '',
+    this.chains = const [],
+    this.error,
+    this.message,
+  });
+
+  factory HttpProbeResult.fromJson(Map<String, Object?> json) {
+    final rawChains = json['chains'];
+    final rawSamples = json['samples'];
+    return HttpProbeResult(
+      statusCode: (json['status-code'] as num?)?.toInt() ?? 0,
+      delay: (json['delay'] as num?)?.toInt() ?? 0,
+      handshakeMs: (json['handshake-ms'] as num?)?.toInt() ?? 0,
+      ttfbMs: (json['ttfb-ms'] as num?)?.toInt() ?? 0,
+      samples: rawSamples is List
+          ? [
+              for (final item in rawSamples)
+                if (item is num) item.toInt(),
+            ]
+          : const [],
+      sampleAttempts: (json['sample-attempts'] as num?)?.toInt() ?? 0,
+      reusedSamples: (json['reused-samples'] as num?)?.toInt() ?? 0,
+      protocol: json['protocol'] as String? ?? '',
+      cfMitigated: json['cf-mitigated'] as String? ?? '',
+      retryAfter: json['retry-after'] as String? ?? '',
+      location: json['location'] as String? ?? '',
+      body: json['body'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+      chains: rawChains is List
+          ? [for (final item in rawChains) item.toString()]
+          : const [],
+      error: json['error'] as String?,
+      message: json['message'] as String?,
+    );
+  }
+
+  final int statusCode;
+  final int delay;
+  final int handshakeMs;
+  final int ttfbMs;
+  final List<int> samples;
+  final int sampleAttempts;
+  final int reusedSamples;
+  final String protocol;
+  final String cfMitigated;
+  final String retryAfter;
+  final String location;
+  final String body;
+  final String url;
+  final List<String> chains;
+  final String? error;
+  final String? message;
+
+  bool get ok => (error == null || error!.isEmpty) && statusCode > 0;
+
+  bool get isHttp2 => protocol.toUpperCase().startsWith('HTTP/2');
+
+  bool get isCloudflareChallenged =>
+      cfMitigated.toLowerCase().contains('challenge');
+}
+
+@immutable
+class AiNodeLiveStats {
+  const AiNodeLiveStats({
+    required this.track,
+    required this.proxyName,
+    this.healthyConns = 0,
+    this.abortedConns = 0,
+    this.activeConns = 0,
+    this.retransPct = 0,
+    this.hasRetrans = false,
+    this.tcpRttMs = 0,
+    this.timeoutEpisodes = 0,
+    this.lastSeenMs = 0,
+  });
+
+  factory AiNodeLiveStats.fromJson(Map<String, Object?> json) {
+    return AiNodeLiveStats(
+      track: json['track'] as String? ?? '',
+      proxyName: json['proxy-name'] as String? ?? '',
+      healthyConns: (json['healthy-conns'] as num?)?.toInt() ?? 0,
+      abortedConns: (json['aborted-conns'] as num?)?.toInt() ?? 0,
+      activeConns: (json['active-conns'] as num?)?.toInt() ?? 0,
+      retransPct: (json['retrans-pct'] as num?)?.toInt() ?? 0,
+      hasRetrans: json['has-retrans'] == true,
+      tcpRttMs: (json['tcp-rtt-ms'] as num?)?.toInt() ?? 0,
+      timeoutEpisodes: (json['timeout-episodes'] as num?)?.toInt() ?? 0,
+      lastSeenMs: (json['last-seen-ms'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final String track;
+  final String proxyName;
+  final int healthyConns;
+  final int abortedConns;
+  final int activeConns;
+  final int retransPct;
+  final bool hasRetrans;
+  final int tcpRttMs;
+  final int timeoutEpisodes;
+  final int lastSeenMs;
+
+  /// Translates real-traffic early aborts, OS-level TCP retransmission, and
+  /// TCP timeout episodes into an additive latency penalty for AI ranking.
+  double get livePenaltyMs {
+    var penalty = 0.0;
+    if (abortedConns > 0) {
+      final total = abortedConns + healthyConns;
+      final abortRate = total > 0 ? abortedConns / total : 1.0;
+      final cappedAborts = abortedConns > 5 ? 5 : abortedConns;
+      penalty += abortRate * 360.0 + cappedAborts * 60.0;
+    }
+    if (hasRetrans && retransPct >= 2) {
+      penalty += (retransPct - 1) * 28.0;
+    }
+    if (timeoutEpisodes > 0) {
+      final cappedTimeouts = timeoutEpisodes > 5 ? 5 : timeoutEpisodes;
+      penalty += cappedTimeouts * 90.0;
+    }
+    return penalty;
+  }
+
+  bool get isSeverelyDegraded =>
+      (hasRetrans && retransPct >= 10) ||
+      timeoutEpisodes >= 2 ||
+      (abortedConns >= 2 && abortedConns > healthyConns);
+}
+
+@immutable
+class AiTelemetrySnapshot {
+  const AiTelemetrySnapshot({this.items = const []});
+
+  factory AiTelemetrySnapshot.fromJson(Map<String, Object?> json) {
+    final raw = json['items'];
+    if (raw is! List) return const AiTelemetrySnapshot();
+    return AiTelemetrySnapshot(
+      items: [
+        for (final entry in raw)
+          if (entry is Map)
+            AiNodeLiveStats.fromJson(Map<String, Object?>.from(entry)),
+      ],
+    );
+  }
+
+  final List<AiNodeLiveStats> items;
+
+  AiNodeLiveStats? lookup(String trackName, String proxyName) {
+    for (final item in items) {
+      if (item.track == trackName && item.proxyName == proxyName) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  List<AiNodeLiveStats> forProxy(String proxyName) {
+    return [
+      for (final item in items)
+        if (item.proxyName == proxyName) item,
+    ];
+  }
 }
 
 @freezed

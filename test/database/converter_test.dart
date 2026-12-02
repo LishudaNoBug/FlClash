@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fl_clash/database/database.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:test/test.dart';
 
@@ -94,6 +95,41 @@ void main() {
         IconSetIcon(name: 'b.png', url: 'https://example.com/b.png'),
         IconSetIcon(name: 'a.png', url: 'https://example.com/a.png'),
       ];
+      expect(converter.fromSql(converter.toSql(original)), original);
+    });
+  });
+
+  group('ProxyPurityConverter', () {
+    const converter = ProxyPurityConverter();
+
+    test('roundtrip preserves nested IP quality and Google probes', () {
+      final original = ProxyPurity(
+        proxyName: 'US-1',
+        exitIp: '23.132.124.130',
+        exitCountryCode: 'US',
+        ipQuality: const IpQuality(
+          ip: '23.132.124.130',
+          source: IpQualitySource.proxyCheck,
+          type: IpType.residential,
+          organization: 'AT&T',
+          isp: 'AT&T',
+          countryCode: 'US',
+          asn: 7018,
+          riskScore: 4,
+          sourceReports: [
+            IpQualitySourceReport(
+              source: IpQualitySource.proxyCheck,
+              type: IpType.residential,
+              riskScore: 4,
+            ),
+          ],
+        ),
+        googleReachable: true,
+        googleRegion: 'US',
+        googleGeminiAvailable: true,
+        score: 100,
+        checkedAt: DateTime.utc(2026, 11, 23, 12),
+      );
       expect(converter.fromSql(converter.toSql(original)), original);
     });
   });

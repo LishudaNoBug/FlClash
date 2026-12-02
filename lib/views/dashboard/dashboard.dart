@@ -57,73 +57,78 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   @override
   Widget build(BuildContext context) {
     final platform = widget.platform ?? SupportPlatform.currentPlatform;
-    final viewSize = ref.watch(viewSizeProvider);
-    final sideWidth = ref.watch(sideWidthProvider);
     final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
-    final size = Size(viewSize.width - sideWidth, viewSize.height) / scale;
-    final editable = !DashboardDensity.of(size).isDesktop;
-    if (!editable) {
-      _editing = false;
-    }
-    final editing = _editing;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
-    return Scaffold(
-      backgroundColor: DashboardColors.of(context).page,
-      title: editing
-          ? appLocalizations.editDashboard
-          : appLocalizations.dashboard,
-      actions: [
-        if (!editing) const LiveStatusButton(),
-        if (editable && !editing)
-          AppBarActionButton(
-            data: IconButtonData(
-              glyph: AppGlyphs.edit,
-              tooltip: appLocalizations.editDashboard,
-              onPressed: () => _setEditing(true),
+    // The providers learn a resize a frame late, too late for the cards.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.biggest / scale;
+        final layout = DashboardDensity.of(room);
+        if (layout.isDesktop) {
+          _editing = false;
+          return Surface(
+            color: DashboardColors.of(context).page,
+            child: SafeArea(
+              bottom: false,
+              child: DashboardDensityScope(
+                density: layout,
+                scale: scale,
+                child: _DesktopDashboard(
+                  platform: platform,
+                  columns: dashboardColumnsOf(room.width),
+                  gap: gap,
+                ),
+              ),
             ),
-          ),
-      ],
-      confirmationAction: editing
-          ? IconButtonData(
-              glyph: AppGlyphs.check,
-              tooltip: appLocalizations.done,
-              onPressed: () => _setEditing(false),
-            )
-          : null,
-      // The providers learn a resize a frame late, too late for the cards.
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final room = constraints.biggest / scale;
-          final layout = DashboardDensity.of(room);
-          return DashboardDensityScope(
+          );
+        }
+        final editing = _editing;
+        return Scaffold(
+          backgroundColor: DashboardColors.of(context).page,
+          title: editing
+              ? appLocalizations.editDashboard
+              : appLocalizations.dashboard,
+          actions: [
+            if (!editing) const LiveStatusButton(),
+            if (!editing)
+              AppBarActionButton(
+                data: IconButtonData(
+                  glyph: AppGlyphs.edit,
+                  tooltip: appLocalizations.editDashboard,
+                  onPressed: () => _setEditing(true),
+                ),
+              ),
+          ],
+          confirmationAction: editing
+              ? IconButtonData(
+                  glyph: AppGlyphs.check,
+                  tooltip: appLocalizations.done,
+                  onPressed: () => _setEditing(false),
+                )
+              : null,
+          body: DashboardDensityScope(
             density: layout,
             scale: scale,
-            child: layout.isDesktop
-                ? _DesktopDashboard(
-                    platform: platform,
-                    columns: dashboardColumnsOf(room.width),
-                    gap: gap,
-                  )
-                : _MobileDashboard(
-                    controller: _controller,
-                    platform: platform,
-                    gap: gap,
-                    editing: editing,
-                    cardKeyOf: _cardKeyOf,
-                    onDone: () => _setEditing(false),
-                  ),
-          );
-        },
-      ),
+            child: _MobileDashboard(
+              controller: _controller,
+              platform: platform,
+              gap: gap,
+              editing: editing,
+              cardKeyOf: _cardKeyOf,
+              onDone: () => _setEditing(false),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// Four columns fill the window, the tables taking what the rows above them
-/// leave. A window too short for the tables, and every two column one, gets
-/// the summary cards instead, so no list scrolls inside a page that scrolls.
-class _DesktopDashboard extends StatelessWidget {
+/// Four columns fill the window, the table taking what the rows above it leave.
+/// A window too short for the table, and every two column one, gets the summary
+/// card instead, so no list scrolls inside a page that scrolls.
+class _DesktopDashboard extends ConsumerWidget {
   const _DesktopDashboard({
     required this.platform,
     required this.columns,
@@ -135,17 +140,19 @@ class _DesktopDashboard extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasNotice = watchDashboardTakeoverNoticeVisible(ref);
     final density = DashboardDensityScope.of(context);
     final compact = density.isCompact;
     final scale = DashboardDensityScope.scaleOf(context);
     final base = EdgeInsetsDirectional.fromSTEB(
       16,
-      context.contentTopPadding,
+      16,
       24,
       24 + MediaQuery.paddingOf(context).bottom,
     );
-    final topHeight = (compact ? 176 : 208) * scale;
+    final groupsHeight = (compact ? 76 : 92) * scale;
+    final topHeight = (compact ? 160 : 188) * scale;
     final controlHeight = (compact ? 56 : 64) * scale;
     final middleHeight = (compact ? 152 : 176) * scale;
     final tablesHeight = connectionsTableMinHeight(density, scale);
@@ -174,6 +181,13 @@ class _DesktopDashboard extends StatelessWidget {
         );
         Widget sized(double height, Widget child) =>
             SizedBox(height: height, child: child);
+        // Desktop platforms surface intranet IP and memory in the window title
+        // bar, fold outbound IP into Status and today's traffic into Profiles,
+        // and place Profiles + Service Status in the top row so Upload and
+        // Download get two wide columns each for their interactive trend charts.
+        // Tablets keep intranet IP and memory in the grid.
+        final hasWindowHeader = desktopPlatforms.contains(platform);
+        final serviceColumns = column >= _servicePairColumnMin * scale ? 2 : 1;
         final switches =
             DashboardWidget.networkTakeover.platforms.contains(platform)
             ? const [
@@ -181,11 +195,6 @@ class _DesktopDashboard extends StatelessWidget {
                 (1, NetworkTakeoverTile(TakeoverSwitch.tun)),
               ]
             : const [(2, VpnTile())];
-        final half = columns ~/ 2;
-        final summaries = row([
-          (half, const ConnectionStatsCard()),
-          (half, const ProxyGroupsSummaryCard()),
-        ]);
         if (columns == 2) {
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -193,69 +202,132 @@ class _DesktopDashboard extends StatelessWidget {
             child: Column(
               spacing: gap,
               children: [
+                if (hasNotice)
+                  SizedBox(
+                    width: span(columns),
+                    child: const ProxyTakeoverNotice(),
+                  ),
+                sized(groupsHeight, row([(columns, const ProxyGroupsCard())])),
                 sized(
                   topHeight,
                   const RepaintBoundary(child: CurrentOutboundCard()),
                 ),
+                if (hasWindowHeader) ...[
+                  sized(
+                    controlHeight,
+                    const RepaintBoundary(child: OutboundModeBar()),
+                  ),
+                  sized(controlHeight, row(switches)),
+                  sized(
+                    topHeight,
+                    row([
+                      (1, const ProfilesCard()),
+                      (1, ServiceStatusCard(columns: serviceColumns)),
+                    ]),
+                  ),
+                  sized(
+                    middleHeight,
+                    row(const [
+                      (2, SpeedCard(direction: TrafficDirection.upload)),
+                    ]),
+                  ),
+                  sized(
+                    middleHeight,
+                    row(const [
+                      (2, SpeedCard(direction: TrafficDirection.download)),
+                    ]),
+                  ),
+                ] else ...[
+                  sized(
+                    topHeight,
+                    row(const [
+                      (1, SpeedCard(direction: TrafficDirection.upload)),
+                      (1, SpeedCard(direction: TrafficDirection.download)),
+                    ]),
+                  ),
+                  sized(
+                    controlHeight,
+                    const RepaintBoundary(child: OutboundModeBar()),
+                  ),
+                  sized(controlHeight, row(switches)),
+                  sized(
+                    middleHeight,
+                    row([
+                      (1, const IntranetIpCard()),
+                      (1, const ProfilesCard()),
+                    ]),
+                  ),
+                  sized(
+                    middleHeight,
+                    row([
+                      (1, ServiceStatusCard(columns: serviceColumns)),
+                      (1, const MemoryInfo()),
+                    ]),
+                  ),
+                ],
                 sized(
-                  topHeight,
-                  row(const [
-                    (1, SpeedCard(direction: TrafficDirection.upload)),
-                    (1, SpeedCard(direction: TrafficDirection.download)),
-                  ]),
+                  summaryHeight,
+                  row([(columns, const ConnectionStatsCard())]),
                 ),
-                sized(
-                  controlHeight,
-                  const RepaintBoundary(child: OutboundModeBar()),
-                ),
-                sized(controlHeight, row(switches)),
-                sized(
-                  middleHeight,
-                  row(const [(1, IntranetIpCard()), (1, ProfilesCard())]),
-                ),
-                sized(
-                  middleHeight,
-                  row(const [(1, ServiceStatusCard()), (1, MemoryInfo())]),
-                ),
-                sized(summaryHeight, summaries),
               ],
             ),
           );
         }
         final rows = [
-          sized(
-            topHeight,
-            row(const [
-              (2, CurrentOutboundCard()),
-              (1, SpeedCard(direction: TrafficDirection.upload)),
-              (1, SpeedCard(direction: TrafficDirection.download)),
-            ]),
-          ),
-          sized(
-            controlHeight,
-            row([(2, const OutboundModeBar()), ...switches]),
-          ),
-          sized(
-            middleHeight,
-            row([
-              (1, const IntranetIpCard()),
-              (1, const ProfilesCard()),
-              (
-                1,
-                ServiceStatusCard(
-                  columns: column >= _servicePairColumnMin * scale ? 2 : 1,
-                ),
-              ),
-              (1, const MemoryInfo()),
-            ]),
-          ),
+          if (hasNotice)
+            SizedBox(width: span(columns), child: const ProxyTakeoverNotice()),
+          sized(groupsHeight, row([(columns, const ProxyGroupsCard())])),
+          if (hasWindowHeader) ...[
+            sized(
+              topHeight,
+              row([
+                (2, const CurrentOutboundCard()),
+                (1, const ProfilesCard()),
+                (1, ServiceStatusCard(columns: serviceColumns)),
+              ]),
+            ),
+            sized(
+              controlHeight,
+              row([(2, const OutboundModeBar()), ...switches]),
+            ),
+            sized(
+              middleHeight,
+              row(const [
+                (2, SpeedCard(direction: TrafficDirection.upload)),
+                (2, SpeedCard(direction: TrafficDirection.download)),
+              ]),
+            ),
+          ] else ...[
+            sized(
+              topHeight,
+              row(const [
+                (2, CurrentOutboundCard()),
+                (1, SpeedCard(direction: TrafficDirection.upload)),
+                (1, SpeedCard(direction: TrafficDirection.download)),
+              ]),
+            ),
+            sized(
+              controlHeight,
+              row([(2, const OutboundModeBar()), ...switches]),
+            ),
+            sized(
+              middleHeight,
+              row([
+                (1, const IntranetIpCard()),
+                (1, const ProfilesCard()),
+                (1, ServiceStatusCard(columns: serviceColumns)),
+                (1, const MemoryInfo()),
+              ]),
+            ),
+          ],
         ];
         final rowsHeight =
             padding.vertical +
+            groupsHeight +
             topHeight +
             controlHeight +
             middleHeight +
-            gap * 3;
+            gap * 4;
         final tablesFit = constraints.maxHeight >= rowsHeight + tablesHeight;
         final fills = constraints.maxHeight >= rowsHeight + summaryHeight;
         return SingleChildScrollView(
@@ -269,28 +341,18 @@ class _DesktopDashboard extends StatelessWidget {
                 children: [
                   ...rows,
                   if (tablesFit)
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: gap,
-                        children: const [
-                          Expanded(
-                            flex: 3,
-                            child: RepaintBoundary(
-                              child: ConnectionsTableCard(),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: RepaintBoundary(child: ProxyGroupsCard()),
-                          ),
-                        ],
-                      ),
+                    const Expanded(
+                      child: RepaintBoundary(child: ConnectionsTableCard()),
                     )
                   else if (fills)
-                    Expanded(child: summaries)
+                    const Expanded(
+                      child: RepaintBoundary(child: ConnectionStatsCard()),
+                    )
                   else
-                    sized(summaryHeight, summaries),
+                    sized(
+                      summaryHeight,
+                      const RepaintBoundary(child: ConnectionStatsCard()),
+                    ),
                 ],
               ),
             ),
@@ -320,6 +382,7 @@ class _MobileDashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hasNotice = !editing && watchDashboardTakeoverNoticeVisible(ref);
     final saved = ref.watch(
       dashboardStateProvider.select((state) => state.dashboardWidgets),
     );
@@ -358,6 +421,7 @@ class _MobileDashboard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: gap,
                   children: [
+                    if (hasNotice) const ProxyTakeoverNotice(),
                     for (final widget in widgets)
                       RepaintBoundary(
                         key: cardKeyOf(widget),

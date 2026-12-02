@@ -29,6 +29,7 @@ class EditProfileView extends ConsumerStatefulWidget {
 
 class _EditProfileViewState extends ConsumerState<EditProfileView> {
   late final TextEditingController _labelController;
+  late final TextEditingController _hoverTextController;
   late final TextEditingController _urlController;
   late final TextEditingController _ageSecretKeyController;
   late final TextEditingController _autoUpdateDurationController;
@@ -43,6 +44,9 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   void initState() {
     super.initState();
     _labelController = TextEditingController(text: widget.profile.label);
+    _hoverTextController = TextEditingController(
+      text: widget.profile.hoverText,
+    );
     _urlController = TextEditingController(text: widget.profile.url);
     _ageSecretKeyController = TextEditingController(
       text: widget.profile.ageSecretKey,
@@ -131,6 +135,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       url: _urlController.text,
       ageSecretKey: _ageSecretKeyController.text.trim(),
       label: _labelController.text,
+      hoverText: _hoverTextController.text.trim(),
       autoUpdate: _autoUpdate,
       autoUpdateDuration: interval != null && interval > 0
           ? Duration(minutes: interval)
@@ -288,6 +293,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   @override
   void dispose() {
     _labelController.dispose();
+    _hoverTextController.dispose();
     _urlController.dispose();
     _ageSecretKeyController.dispose();
     _fileInfoNotifier.dispose();
@@ -309,6 +315,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
             invalid: issue?.field == _ProfileField.label,
             onChanged: _handleChanged,
           ),
+          _HoverTextField(controller: _hoverTextController),
           if (isUrl)
             _ProfileUrlField(
               controller: _urlController,
@@ -434,6 +441,26 @@ class _ProfileNameField extends StatelessWidget {
         textInputAction: TextInputAction.next,
         inputFormatters: TextInputLimits.limit(TextInputLimits.name),
         onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _HoverTextField extends StatelessWidget {
+  const _HoverTextField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return FormRow(
+      title: appLocalizations.hoverText,
+      trailing: FormRowTextField(
+        controller: controller,
+        hintText: appLocalizations.optional,
+        textInputAction: TextInputAction.next,
+        inputFormatters: TextInputLimits.limit(TextInputLimits.hoverText),
       ),
     );
   }

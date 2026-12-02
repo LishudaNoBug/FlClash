@@ -31,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('publishes a locale only once its messages are loaded', (
+  testWidgets('publishes Chinese locale once messages are loaded', (
     tester,
   ) async {
     final published = <String>[];
@@ -39,23 +39,22 @@ void main() {
       published.add('$next@${Intl.getCurrentLocale()}');
     });
 
-    await pumpLocaleManager(tester, const Locale('en'));
     await pumpLocaleManager(tester, const Locale('zh', 'CN'));
 
     expect(container.read(loadedLocaleProvider), const Locale('zh'));
-    expect(published, <String>['en@en', 'zh@zh']);
+    expect(published, <String>['zh@zh']);
   });
 
   testWidgets('a rebuild in the same locale publishes nothing new', (
     tester,
   ) async {
-    await pumpLocaleManager(tester, const Locale('en'));
+    await pumpLocaleManager(tester, const Locale('zh'));
     var publishes = 0;
     container.listen(loadedLocaleProvider, (prev, next) => publishes++);
 
-    await pumpLocaleManager(tester, const Locale('en'));
+    await pumpLocaleManager(tester, const Locale('zh'));
 
     expect(publishes, 0);
-    expect(container.read(loadedLocaleProvider), const Locale('en'));
+    expect(container.read(loadedLocaleProvider), const Locale('zh'));
   });
 }

@@ -7,14 +7,13 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
+import 'speed_trend_chart.dart';
 
 const _minSpeedScale = 8 * 1024.0;
-
-const _chartBleed = 3.0;
 
 enum TrafficDirection {
   upload,
@@ -37,17 +36,15 @@ enum TrafficDirection {
       : context.appLocalizations.download;
 }
 
-String _speedUnit(TrafficShow show) => '${show.unit}/s';
-
 class _Figure extends StatelessWidget {
   const _Figure({
-    required this.show,
+    required this.value,
     required this.unit,
     required this.style,
     required this.unitStyle,
   });
 
-  final TrafficShow show;
+  final String value;
   final String unit;
   final AppTextStyle style;
   final AppTextStyle unitStyle;
@@ -57,10 +54,7 @@ class _Figure extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(
-            text: show.value,
-            style: DashboardText.figure(context, style),
-          ),
+          TextSpan(text: value, style: DashboardText.figure(context, style)),
           TextSpan(
             text: ' $unit',
             style: DashboardText.unit(context, unitStyle),
@@ -73,10 +67,10 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// The zero line is the chart's bottom: a card lets the chart bleed past its
-/// edge so idle traffic, or none sampled yet, leaves no line.
-class _SpeedChart extends StatelessWidget {
-  const _SpeedChart({required this.direction, required this.traffics});
+/// The zero line is the chart's bottom: a mobile tile lets the chart bleed past
+/// its edge so idle traffic, or none sampled yet, leaves no line.
+class _MobileSpeedChart extends StatelessWidget {
+  const _MobileSpeedChart({required this.direction, required this.traffics});
 
   final TrafficDirection direction;
   final FixedList<Traffic> traffics;
@@ -96,7 +90,8 @@ class _SpeedChart extends StatelessWidget {
   }
 }
 
-/// The upload or the download on its own desktop card.
+/// Wide desktop upload/download card with live integer KB/s figure, synced
+/// granularity switcher (realtime / 30s / 1m / 5m), and interactive trend chart.
 class SpeedCard extends ConsumerWidget {
   const SpeedCard({super.key, required this.direction});
 
@@ -107,46 +102,57 @@ class SpeedCard extends ConsumerWidget {
     final density = DashboardDensityScope.of(context);
     final compact = density.isCompact;
     final scale = DashboardDensityScope.scaleOf(context);
-    final padding = dashboardCardPadding(density);
     final appLocalizations = context.appLocalizations;
     final traffics = ref.watch(trafficsProvider);
     final total = ref.watch(
       totalTrafficProvider.select((state) => direction.of(state)),
     );
+    ref.watch(speedHistoryProvider);
+    final granularity = ref.watch(speedChartGranularityProvider);
+    final panOffset = ref.watch(speedChartPanOffsetProvider);
+    final historyNotifier = ref.read(speedHistoryProvider.notifier);
+
     final current = direction.of(traffics.list.safeLast(const Traffic()));
-    final peak = traffics.list.fold<num>(
-      0,
-      (peak, traffic) => math.max(peak, direction.of(traffic)),
-    );
-    final speed = current.traffic;
+    final now = DateTime.now();
+    final points = granularity.isRealtime
+        ? _buildRealtimePoints(traffics, direction, now)
+        : historyNotifier.querySeries(
+            granularity: granularity,
+            isUpload: direction == TrafficDirection.upload,
+            offsetSlots: panOffset,
+            at: now,
+          );
+    final maxPanOffset = granularity.isRealtime
+        ? 0
+        : historyNotifier.maxPanOffsetSlots(granularity, at: now);
+    final peak = _windowPeakOf(points);
+
+    final padding = compact
+        ? const EdgeInsets.fromLTRB(16, 12, 16, 8)
+        : const EdgeInsets.fromLTRB(18, 14, 18, 10);
+
     return DashboardCard(
       padding: EdgeInsets.zero,
       semanticLabel: direction.labelOf(context),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            left: -_chartBleed,
-            right: -_chartBleed,
-            bottom: -_chartBleed,
-            height: compact ? 62 : 88,
-            child: RepaintBoundary(
-              child: _SpeedChart(direction: direction, traffics: traffics),
-            ),
-          ),
-          Padding(
-            padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 24 * scale,
-                  child: Row(
+      child: ExcludeSemantics(
+        excluding: system.isWindows,
+        child: Padding(
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: (compact ? 24 : 26) * scale,
+                child: DashboardCappedRow(
+                  share: 0.56,
+                  spacing: 8,
+                  start: Row(
                     spacing: 8,
                     children: [
                       GlyphIcon(
                         direction.glyph,
-                        size: 18,
+                        size: 16,
                         color: direction.glyphColorOf(context),
                       ),
                       Text(
@@ -154,42 +160,207 @@ class SpeedCard extends ConsumerWidget {
                         maxLines: 1,
                         style: DashboardText.cardTitle(context),
                       ),
-                      Expanded(
-                        child: Text(
-                          appLocalizations.trafficPeak(
-                            '${dashboardTraffic(peak)}/s',
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: _Figure(
+                            value: formatSpeedKbValue(current),
+                            unit: speedUnitKb,
+                            style: compact
+                                ? AppTextStyle.headline
+                                : AppTextStyle.title3,
+                            unitStyle: AppTextStyle.caption1,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: DashboardText.label(context),
                         ),
                       ),
                     ],
                   ),
+                  end: _GranularitySwitcher(
+                    selected: granularity,
+                    onSelected: (next) => ref
+                        .read(speedChartGranularityProvider.notifier)
+                        .select(next),
+                  ),
                 ),
-                SizedBox(height: compact ? 6 : 10),
-                _Figure(
-                  show: speed,
-                  unit: _speedUnit(speed),
-                  style: compact
-                      ? AppTextStyle.largeTitle
-                      : AppTextStyle.display,
-                  unitStyle: AppTextStyle.subheadline,
+              ),
+              const SizedBox(height: 2),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${appLocalizations.trafficPeak(formatSpeedKb(peak))} · ${appLocalizations.trafficTotal(dashboardTraffic(total))}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(context),
+                    ),
+                  ),
+                  Text(
+                    granularity.rangeLabel,
+                    maxLines: 1,
+                    style: DashboardText.label(context),
+                  ),
+                ],
+              ),
+              SizedBox(height: compact ? 4 : 6),
+              Expanded(
+                child: SpeedTrendChart(
+                  points: points,
+                  granularity: granularity,
+                  color: direction.colorOf(context),
+                  panOffset: panOffset,
+                  maxPanOffset: maxPanOffset,
+                  onPanBy: (delta) => ref
+                      .read(speedChartPanOffsetProvider.notifier)
+                      .panBy(delta, maxOffset: maxPanOffset),
+                  onResetPan: () =>
+                      ref.read(speedChartPanOffsetProvider.notifier).reset(),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  appLocalizations.trafficTotal(dashboardTraffic(total)),
-                  maxLines: 1,
-                  style: DashboardText.label(context),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _GranularitySwitcher extends StatelessWidget {
+  const _GranularitySwitcher({
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final SpeedGranularity selected;
+  final ValueChanged<SpeedGranularity> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DashboardColors.of(context);
+    final colorScheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(color: colors.tone, shape: AppShape.full),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            for (final item in SpeedGranularity.values)
+              _GranularityTab(
+                label: item.label,
+                selected: item == selected,
+                selectedFill: colors.card,
+                selectedColor: colorScheme.onSurface,
+                unselectedColor: colorScheme.onSurfaceVariant,
+                onTap: () => onSelected(item),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GranularityTab extends StatelessWidget {
+  const _GranularityTab({
+    required this.label,
+    required this.selected,
+    required this.selectedFill,
+    required this.selectedColor,
+    required this.unselectedColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color selectedFill;
+  final Color selectedColor;
+  final Color unselectedColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusRing(
+      shape: AppShape.full,
+      standsOff: true,
+      child: PressRegion(
+        shape: AppShape.full,
+        overlay: PressRegion.hoverOverlay,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: selected ? selectedFill : Colors.transparent,
+            shape: AppShape.full,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: AppTextStyle.caption2
+                  .of(context, emphasized: selected)
+                  .copyWith(color: selected ? selectedColor : unselectedColor),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+List<SpeedTrendPoint> _buildRealtimePoints(
+  FixedList<Traffic> traffics,
+  TrafficDirection direction,
+  DateTime now,
+) {
+  final capacity = math.max(1, traffics.maxLength);
+  final list = traffics.list;
+  final nowSec = now.millisecondsSinceEpoch ~/ 1000;
+  final leadingBlanks = math.max(0, capacity - list.length);
+  final points = <SpeedTrendPoint>[];
+  for (var i = 0; i < capacity; i++) {
+    final slotStart = nowSec - (capacity - 1 - i);
+    if (i < leadingBlanks) {
+      points.add(
+        SpeedTrendPoint(
+          startEpochSec: slotStart,
+          stepSeconds: 1,
+          avgBytesPerSec: null,
+          peakBytesPerSec: 0,
+          volumeBytes: 0,
+          activeSeconds: 0,
+          isInProgress: false,
+        ),
+      );
+    } else {
+      final value = math.max(0, direction.of(list[i - leadingBlanks]).round());
+      points.add(
+        SpeedTrendPoint(
+          startEpochSec: slotStart,
+          stepSeconds: 1,
+          avgBytesPerSec: value.toDouble(),
+          peakBytesPerSec: value,
+          volumeBytes: value,
+          activeSeconds: 1,
+          isInProgress: false,
+        ),
+      );
+    }
+  }
+  return points;
+}
+
+num _windowPeakOf(List<SpeedTrendPoint> points) {
+  var peak = 0;
+  for (final point in points) {
+    if (point.peakBytesPerSec > peak) {
+      peak = point.peakBytesPerSec;
+    }
+  }
+  return peak;
 }
 
 /// The phone's single card: both directions side by side.
@@ -253,7 +424,6 @@ class _SpeedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = direction.glyphColorOf(context);
-    final show = speed.traffic;
     final scale = DashboardDensityScope.scaleOf(context);
     final chartTop =
         _padding.top + _titleGap + AppTextStyle.footnote.leading * scale;
@@ -276,7 +446,10 @@ class _SpeedTile extends StatelessWidget {
                 top: chartTop,
                 bottom: -_bleed,
                 child: RepaintBoundary(
-                  child: _SpeedChart(direction: direction, traffics: traffics),
+                  child: _MobileSpeedChart(
+                    direction: direction,
+                    traffics: traffics,
+                  ),
                 ),
               ),
               Padding(
@@ -304,8 +477,8 @@ class _SpeedTile extends StatelessWidget {
                     ),
                     const SizedBox(height: _titleGap),
                     _Figure(
-                      show: show,
-                      unit: _speedUnit(show),
+                      value: formatSpeedKbValue(speed),
+                      unit: speedUnitKb,
                       style: AppTextStyle.title1,
                       unitStyle: AppTextStyle.footnote,
                     ),

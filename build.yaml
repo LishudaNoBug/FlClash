@@ -1,13 +1,37 @@
 targets:
   $default:
     builders:
+      freezed:
+        generate_for:
+          include:
+            - lib/models/*.dart
+        options:
+          build_extensions:
+            '^lib/models/{{}}.dart': 'lib/models/generated/{{}}.freezed.dart'
+      json_serializable:
+        generate_for:
+          include:
+            - lib/models/*.dart
+      riverpod_generator:
+        generate_for:
+          include:
+            - lib/providers/**.dart
+      drift_dev:
+        generate_for:
+          include:
+            - lib/database/**.dart
+      drift_dev:preparing_builder:
+        generate_for:
+          include:
+            - lib/database/**.dart
       source_gen:combining_builder:
+        generate_for:
+          include:
+            - lib/models/*.dart
+            - lib/providers/**.dart
+            - lib/database/**.dart
         options:
           build_extensions:
             '^lib/models/{{}}.dart': 'lib/models/generated/{{}}.g.dart'
             '^lib/providers/{{}}.dart': 'lib/providers/generated/{{}}.g.dart'
             '^lib/database/{{}}.dart': 'lib/database/generated/{{}}.g.dart'
-      freezed:
-        options:
-          build_extensions:
-            '^lib/models/{{}}.dart': 'lib/models/generated/{{}}.freezed.dart'

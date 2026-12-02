@@ -157,11 +157,11 @@ void main() {
   });
 
   group('CommonAction.autoCheckUpdate', () {
-    test('returns without a network call when the setting is off', () async {
+    test('always returns false without a network call', () async {
       final container = buildContainer();
       container
           .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(autoCheckUpdate: false));
+          .update((state) => state.copyWith(autoCheckUpdate: true));
 
       await expectLater(
         container.read(commonActionProvider.notifier).autoCheckUpdate(),

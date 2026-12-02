@@ -86,6 +86,11 @@ class TestSetupAction extends SetupAction {
   int authorizeCalls = 0;
   AuthorizeCode authorizeResult = AuthorizeCode.none;
   DateTime? serviceStart;
+  bool? pollWhenHidden;
+
+  @override
+  bool get keepTrafficPollingWhenHidden =>
+      pollWhenHidden ?? super.keepTrafficPollingWhenHidden;
 
   @override
   Future<DateTime?> serviceStartTime() async => serviceStart;
@@ -384,11 +389,13 @@ void main() {
 
     // Built inside each test, on its fake clock: futures made there never
     // settle in the shared tearDown.
-    SetupAction buildScoped() {
+    SetupAction buildScoped({bool? pollWhenHidden}) {
       scoped = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(TestProfiles.new),
-          setupActionProvider.overrideWith(TestSetupAction.new),
+          setupActionProvider.overrideWith(
+            () => TestSetupAction()..pollWhenHidden = pollWhenHidden,
+          ),
           commonActionProvider.overrideWith(TestCommonAction.new),
           // Bypassing private addresses computes the routes in Isolate.run, which
           // the fake clock never lets finish.
@@ -413,8 +420,52 @@ void main() {
     void setVisible(bool visible) =>
         scoped.read(appVisibleProvider.notifier).value = visible;
 
-    testWidgets('reads traffic only while the app is visible', (tester) async {
-      final setup = buildScoped();
+    testWidgets('desktop keeps reading traffic while hidden in the tray', (
+      tester,
+    ) async {
+      final setup = buildScoped(pollWhenHidden: true);
+      await setup.setRunning(true);
+      expect(trafficUpdates(), 1);
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(trafficUpdates(), 3);
+
+      setVisible(false);
+      await tester.pump(const Duration(seconds: 5));
+      expect(trafficUpdates(), 8);
+      expect(scoped.read(isStartProvider), isTrue);
+
+      setVisible(true);
+      await tester.pump();
+      expect(trafficUpdates(), 8);
+      await tester.pump(const Duration(seconds: 1));
+      expect(trafficUpdates(), 9);
+
+      await setup.setRunning(false);
+    });
+
+    testWidgets('desktop starts reading traffic immediately while hidden', (
+      tester,
+    ) async {
+      final setup = buildScoped(pollWhenHidden: true);
+      setVisible(false);
+      await setup.setRunning(true);
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(scoped.read(runTimeProvider), isNotNull);
+      expect(trafficUpdates(), 4);
+
+      setVisible(true);
+      await tester.pump();
+      expect(trafficUpdates(), 4);
+
+      await setup.setRunning(false);
+    });
+
+    testWidgets('non-desktop reads traffic only while the app is visible', (
+      tester,
+    ) async {
+      final setup = buildScoped(pollWhenHidden: false);
       await setup.setRunning(true);
       expect(trafficUpdates(), 1);
 
@@ -449,28 +500,29 @@ void main() {
       expect(scoped.read(isStartProvider), isFalse);
     });
 
-    testWidgets('a start while hidden waits for the app to be shown', (
-      tester,
-    ) async {
-      final setup = buildScoped();
-      setVisible(false);
-      await setup.setRunning(true);
-      await tester.pump(const Duration(seconds: 3));
+    testWidgets(
+      'non-desktop start while hidden waits for the app to be shown',
+      (tester) async {
+        final setup = buildScoped(pollWhenHidden: false);
+        setVisible(false);
+        await setup.setRunning(true);
+        await tester.pump(const Duration(seconds: 3));
 
-      expect(scoped.read(runTimeProvider), isNotNull);
-      expect(trafficUpdates(), 0);
+        expect(scoped.read(runTimeProvider), isNotNull);
+        expect(trafficUpdates(), 0);
 
-      setVisible(true);
-      await tester.pump();
-      expect(trafficUpdates(), 1);
+        setVisible(true);
+        await tester.pump();
+        expect(trafficUpdates(), 1);
 
-      await setup.setRunning(false);
-    });
+        await setup.setRunning(false);
+      },
+    );
 
     testWidgets('the macOS menu bar title keeps traffic coming while hidden', (
       tester,
     ) async {
-      final setup = buildScoped();
+      final setup = buildScoped(pollWhenHidden: false);
       setVisible(false);
       await setup.setRunning(true);
       await tester.pump(const Duration(seconds: 2));

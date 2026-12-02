@@ -142,6 +142,45 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(query, isEmpty);
   });
+
+  testWidgets('desktop escape at root does not close the app', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var closeCount = 0;
+    final container = ProviderContainer(
+      overrides: [
+        systemActionProvider.overrideWith(
+          () => _TestSystemAction(() => ++closeCount),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(1200, 800);
+    container.read(currentPageLabelProvider.notifier).value =
+        PageLabel.dashboard;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: HostApp(
+          builder: (context, child) => wrapAppScopes(context, child!),
+          navigatorKey: globalState.navigatorKey,
+          home: const HotKeyManager(child: HomePage()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(closeCount, 0, reason: 'escape on desktop must not close the app');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
 
 class _TestSystemAction extends SystemAction {

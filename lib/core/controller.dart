@@ -169,6 +169,8 @@ extension type CoreController._(CoreHandlerInterface _interface)
   Future<List<Group>> getProxiesGroups({
     required ProxiesSortType sortType,
     required DelayMap delayMap,
+    Map<String, int> purityScoreMap = const {},
+    Map<String, ProxyPurity> purityMap = const {},
     required Map<String, String> selectedMap,
     required String defaultTestUrl,
   }) async {
@@ -178,6 +180,31 @@ extension type CoreController._(CoreHandlerInterface _interface)
         proxiesData: proxiesData,
         sortType: sortType,
         delayMap: delayMap,
+        purityScoreMap: purityScoreMap,
+        purityMap: purityMap,
+        selectedMap: selectedMap,
+        defaultTestUrl: defaultTestUrl,
+      ),
+    );
+  }
+
+  Future<List<Group>> getPreviewProxiesGroups({
+    required PreviewProfileParams params,
+    required ProxiesSortType sortType,
+    required DelayMap delayMap,
+    Map<String, int> purityScoreMap = const {},
+    Map<String, ProxyPurity> purityMap = const {},
+    required Map<String, String> selectedMap,
+    required String defaultTestUrl,
+  }) async {
+    final proxiesData = await _interface.previewProfile(params);
+    return toGroupsTask(
+      ComputeGroupsState(
+        proxiesData: proxiesData,
+        sortType: sortType,
+        delayMap: delayMap,
+        purityScoreMap: purityScoreMap,
+        purityMap: purityMap,
         selectedMap: selectedMap,
         defaultTestUrl: defaultTestUrl,
       ),
