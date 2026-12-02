@@ -1,1 +1,6 @@
 /pubspec.lock
+/android/.gradle/
+/android/build/
+/android/.cxx/
+/android/.kotlin/
+/android/local.properties

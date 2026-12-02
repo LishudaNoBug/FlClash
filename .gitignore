@@ -3,7 +3,11 @@
 *.log
 *.pyc
 *.swp
+*.tmp
+*.bak
 .DS_Store
+Thumbs.db
+Desktop.ini
 .atom/
 .build/
 .buildlog/
@@ -49,8 +53,16 @@ app.*.map.json
 # Documentation (generated/planning artifacts)
 docs/
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 
-# Android Studio will place build artifacts here
+# Android Studio / Gradle build artifacts
+.gradle/
 /android/app/debug
 /android/app/profile
 /android/app/release
@@ -62,6 +74,10 @@ docs/
 /android/core/**/includes/
 /android/core/**/cmake-build-*/
 /android/core/**/jniLibs/
+/plugins/*/android/.cxx/
+/plugins/*/android/build/
+/plugins/*/android/.kotlin/
+/plugins/*/android/local.properties
 
 #FlClash
 /libclash/
@@ -75,7 +91,9 @@ docs/
 /issue-triage/
 devtools_options.yaml
 
+# Coverage
+/coverage/
+
 # FVM Version Cache
 .fvm/
 .fvmrc
-/coverage/lcov.info
