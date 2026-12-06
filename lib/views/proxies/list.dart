@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'ai_dual_track_bar.dart';
+import 'auto_select_sheet.dart';
 import 'card.dart';
 import 'common.dart';
 import 'group_controls.dart';
@@ -926,6 +927,9 @@ class ListHeader extends ConsumerWidget {
                     child: _GroupSummary(
                       groupName: groupName,
                       groupType: group.type.name,
+                      autoSelectProfileId: !activeOnly && !isPreview
+                          ? profileId
+                          : null,
                     ),
                   ),
                 ],
@@ -1064,10 +1068,15 @@ class _GroupIcon extends ConsumerWidget {
 }
 
 class _GroupSummary extends StatelessWidget {
-  const _GroupSummary({required this.groupName, required this.groupType});
+  const _GroupSummary({
+    required this.groupName,
+    required this.groupType,
+    this.autoSelectProfileId,
+  });
 
   final String groupName;
   final String groupType;
+  final int? autoSelectProfileId;
 
   @override
   Widget build(BuildContext context) {
@@ -1087,7 +1096,19 @@ class _GroupSummary extends StatelessWidget {
             children: [
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: max(0.0, maxWidth - 8)),
-                child: _GroupTypeBadge(label: groupType),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _GroupTypeBadge(label: groupType),
+                    if (autoSelectProfileId != null)
+                      Flexible(
+                        child: GroupAutoSelectStatusChip(
+                          profileId: autoSelectProfileId,
+                          groupName: groupName,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(child: _SelectedProxyName(groupName: groupName)),

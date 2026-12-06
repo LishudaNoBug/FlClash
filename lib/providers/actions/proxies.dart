@@ -579,6 +579,8 @@ class ProxiesAction extends _$ProxiesAction {
   Future<void> changeProxy({
     required String groupName,
     required String proxyName,
+    bool isManual = true,
+    bool? closeConnectionsOverride,
   }) async {
     final profilesAction = ref.read(profilesActionProvider.notifier);
     final rollbackName =
@@ -608,16 +610,28 @@ class ProxiesAction extends _$ProxiesAction {
       );
       return;
     }
-    if (aiDualTrackGroupNames.contains(groupName)) {
+    if (isManual) {
+      if (aiDualTrackGroupNames.contains(groupName)) {
+        ref
+            .read(aiRoutingProvider.notifier)
+            .recordManualSelection(groupName: groupName, proxyName: proxyName);
+      }
       ref
-          .read(aiRoutingProvider.notifier)
-          .recordManualSelection(groupName: groupName, proxyName: proxyName);
+          .read(proxyAutoSelectProvider.notifier)
+          .recordManualSelection(
+            ref.read(currentProfileIdProvider),
+            groupName,
+            proxyName,
+          );
     }
     if (!result.changed) {
       return;
     }
+    final shouldCloseConnections =
+        closeConnectionsOverride ??
+        ref.read(appSettingProvider).closeConnections;
     try {
-      if (ref.read(appSettingProvider).closeConnections) {
+      if (shouldCloseConnections) {
         await _core.closeGroupConnections(groupName);
       } else {
         await _core.resetConnections();

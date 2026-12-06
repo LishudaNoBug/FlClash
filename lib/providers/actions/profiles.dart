@@ -44,6 +44,7 @@ class ProfilesAction extends _$ProfilesAction {
     ref.read(previewDelayDataSourceProvider.notifier).removeProfile(id);
     ref.read(aiDualTrackProfilePrefsProvider.notifier).removeProfile(id);
     ref.read(aiAutoProbeProvider.notifier).removeProfile(id);
+    ref.read(proxyAutoSelectProvider.notifier).removeProfile(id);
     unawaited(
       database.proxyPuritiesDao.deleteForProfile(id).catchError((Object _) {}),
     );

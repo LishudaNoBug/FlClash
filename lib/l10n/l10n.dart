@@ -3243,6 +3243,190 @@ class AppLocalizations {
   String speedTestMegabytes(Object mb) {
     return '$mb MB';
   }
+
+  String get autoSelectTitle => '定时择优';
+
+  String get autoSelectToggleOn => '开启定时择优';
+
+  String get autoSelectToggleOff => '关闭定时择优';
+
+  String get autoSelectRunNow => '立即测速并择优';
+
+  String get autoSelectStop => '停止定时择优';
+
+  String get autoSelectSettings => '定时择优设置';
+
+  String get autoSelectIntervalLabel => '定时周期';
+
+  String get autoSelectCustomInterval => '自定义周期…';
+
+  String get autoSelectCustomIntervalTitle => '自定义定时择优周期';
+
+  String get autoSelectCustomIntervalHint => '间隔分钟数（10–1440）';
+
+  String get autoSelectCustomIntervalInvalid => '请输入 10 到 1440 之间的整数';
+
+  String autoSelectEveryMinutes(Object minutes) {
+    final value = minutes is int ? minutes : int.tryParse('$minutes') ?? 0;
+    if (value >= 60 && value % 60 == 0) {
+      return '每 ${value ~/ 60} 小时';
+    }
+    return '每 $minutes 分钟';
+  }
+
+  String autoSelectIntervalShort(Object minutes) {
+    final value = minutes is int ? minutes : int.tryParse('$minutes') ?? 0;
+    if (value >= 60 && value % 60 == 0) {
+      return '${value ~/ 60}h';
+    }
+    return '${minutes}m';
+  }
+
+  String autoSelectChipEnabled(Object intervalShort) {
+    return '定时择优 · $intervalShort';
+  }
+
+  String get autoSelectWaitingIdle => '等待空闲';
+
+  String get autoSelectYielded => '网络繁忙·避让中';
+
+  String autoSelectScreeningProgress(Object done, Object total) {
+    return '海选 $done/$total';
+  }
+
+  String autoSelectSpeedProgress(Object done, Object total) {
+    return '测速 $done/$total';
+  }
+
+  String autoSelectRunningTooltip(Object stage) {
+    return '定时择优 · $stage（点击停止）';
+  }
+
+  String autoSelectEnabledSummary(Object interval, Object pref) {
+    return '$interval · $pref';
+  }
+
+  String get autoSelectDisabledSummary => '空闲时自动测延迟与网速并切换最佳节点';
+
+  String get autoSelectPreferenceLabel => '择优偏好';
+
+  String get autoSelectPrefLowLatency => '低延迟优先（推荐）';
+
+  String get autoSelectPrefBalanced => '均衡';
+
+  String get autoSelectPrefHighBandwidth => '高带宽优先';
+
+  String get autoSelectPrefLowLatencyDesc =>
+      '延迟与首包 50% · 下载 25% · 上传 15% · 稳定度 10%';
+
+  String get autoSelectPrefBalancedDesc =>
+      '延迟与首包 40% · 下载 35% · 上传 15% · 稳定度 10%';
+
+  String get autoSelectPrefHighBandwidthDesc =>
+      '延迟与首包 25% · 下载 50% · 上传 15% · 稳定度 10%';
+
+  String get autoSelectSectionSchedule => '定时与偏好';
+
+  String get autoSelectSectionSpeed => '两阶段测速策略';
+
+  String get autoSelectSectionIdle => '空闲判定与防抖保护';
+
+  String get autoSelectSectionHistory => '近期择优记录';
+
+  String get autoSelectTopCandidatesLabel => '复赛测速节点数';
+
+  String autoSelectCandidatesCount(Object count) {
+    return '前 $count 个（含当前节点）';
+  }
+
+  String get autoSelectSizeLabel => '单向测速包大小';
+
+  String get autoSelectTestUploadLabel => '同时测上传速度';
+
+  String get autoSelectTestUploadSubtitle => '写代码、发上下文与推送代码建议开启';
+
+  String get autoSelectRespectFilterLabel => '仅在当前筛选范围内择优';
+
+  String get autoSelectRespectFilterSubtitle => '开启后会遵守本组当前的地区或筛选条件';
+
+  String get autoSelectIdleThresholdLabel => '空闲网速阈值';
+
+  String autoSelectKbps(Object kbps) {
+    return '≤ $kbps KB/s';
+  }
+
+  String get autoSelectIdleWindowLabel => '连续空闲观察时长';
+
+  String get autoSelectSwitchMarginLabel => '切换保护分差';
+
+  String autoSelectPoints(Object points) {
+    return '高出 $points 分才切换';
+  }
+
+  String get autoSelectManualCooldownLabel => '手动选节点冷静期';
+
+  String get autoSelectManualCooldownOff => '不限制';
+
+  String autoSelectManualCooldownMinutes(Object minutes) {
+    return '$minutes 分钟内不覆盖';
+  }
+
+  String get autoSelectWifiOnlyLabel => '仅在 Wi-Fi 下自动测速';
+
+  String get autoSelectWifiOnlySubtitle => '使用蜂窝移动网络时自动跳过定时测速';
+
+  String get autoSelectClearHistory => '清空择优记录';
+
+  String get autoSelectHistoryEmpty => '暂无择优记录';
+
+  String get autoSelectOutcomeSwitched => '已自动切换';
+
+  String get autoSelectOutcomeUnavailableSwitched => '原节点异常，已切换';
+
+  String get autoSelectOutcomeKeptCurrent => '保持当前节点';
+
+  String get autoSelectOutcomeAllFailed => '全部节点测试失败，保持原节点';
+
+  String get autoSelectOutcomeYielded => '检测到用网高峰，已暂停避让';
+
+  String get autoSelectOutcomeManualCooldown => '手动锁定期内，保持当前节点';
+
+  String get autoSelectOutcomeNonWifi => '当前非 Wi-Fi，已跳过';
+
+  String get autoSelectOutcomeNoCandidates => '无可测候选节点';
+
+  String autoSelectSwitchedBannerWithOld(
+    Object group,
+    Object proxy,
+    Object score,
+    Object delayMs,
+    Object speed,
+    Object oldScore,
+  ) {
+    return '$group 已优选至 $proxy（$score分 · ${delayMs}ms / $speed，原节点 $oldScore分）';
+  }
+
+  String autoSelectSwitchedBanner(
+    Object group,
+    Object proxy,
+    Object score,
+    Object delayMs,
+    Object speed,
+  ) {
+    return '$group 已优选至 $proxy（$score分 · ${delayMs}ms / $speed）';
+  }
+
+  String autoSelectKeptCurrentBanner(Object group, Object proxy, Object score) {
+    return '$group 当前节点 $proxy 保持最佳（$score分），无需切换';
+  }
+
+  String autoSelectAllFailedBanner(Object group) {
+    return '$group 本轮择优测速全部失败，已保持原节点不动';
+  }
+
+  String autoSelectScoreBadge(Object score) {
+    return '$score分';
+  }
 }
 
 class _AppLocalizationsDelegate

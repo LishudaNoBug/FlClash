@@ -723,6 +723,43 @@ class _GroupCompactSpeedChip extends ConsumerWidget {
     }
     final isPreview = ref.watch(scopedIsPreviewProvider(activeOnly));
     final previewId = isPreview ? profileId : null;
+    final autoSelectProfileId = isPreview ? null : profileId;
+    final autoSelectConfig = autoSelectProfileId != null
+        ? ref.watch(
+            groupAutoSelectConfigProvider((
+              profileId: autoSelectProfileId,
+              groupName: groupName,
+            )),
+          )
+        : const AutoSelectGroupConfig();
+    final autoSelectRuntime = autoSelectProfileId != null
+        ? ref.watch(
+            groupAutoSelectRuntimeProvider((
+              profileId: autoSelectProfileId,
+              groupName: groupName,
+            )),
+          )
+        : const AutoSelectGroupRuntime();
+    if (autoSelectRuntime.isRunning) {
+      final stage = autoSelectRuntime.phase == AutoSelectPhase.delayScreening
+          ? l.autoSelectScreeningProgress(
+              autoSelectRuntime.completed,
+              autoSelectRuntime.total,
+            )
+          : l.autoSelectSpeedProgress(
+              autoSelectRuntime.completed,
+              autoSelectRuntime.total,
+            );
+      return _GroupCompactChip(
+        key: ValueKey('group_compact_auto_select_stop_$groupName'),
+        glyph: AppGlyphs.close,
+        label: stage,
+        selected: true,
+        onPressed: () => ref
+            .read(proxyAutoSelectProvider.notifier)
+            .stop(profileId: autoSelectProfileId, groupName: groupName),
+      );
+    }
     final allGroups = ref.watch(scopedCurrentGroupsProvider(activeOnly)).value;
     final visibleGroups = ref
         .watch(scopedProxiesListStateProvider(activeOnly))
@@ -737,12 +774,17 @@ class _GroupCompactSpeedChip extends ConsumerWidget {
         (state) => state.hasAnyResultsForProfile(profileId),
       ),
     );
+    final chipLabel = autoSelectConfig.enabled
+        ? l.autoSelectChipEnabled(
+            l.autoSelectIntervalShort(autoSelectConfig.intervalMinutes),
+          )
+        : l.speedTest;
     return PopupAnchor(
       targetBuilder: (open) => _GroupCompactChip(
         key: ValueKey('group_compact_speed_$groupName'),
         glyph: AppGlyphs.speed,
-        label: l.speedTest,
-        selected: false,
+        label: chipLabel,
+        selected: autoSelectConfig.enabled || autoSelectRuntime.isWaiting,
         showCaret: true,
         onPressed: open,
       ),

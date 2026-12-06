@@ -9,6 +9,7 @@ export 'core.dart';
 export 'database.dart';
 export 'on_demand.dart';
 export 'profile_preview.dart';
+export 'proxy_auto_select.dart';
 export 'proxy_group_prefs.dart';
 export 'proxy_speed_test.dart';
 export 'route_state.dart';

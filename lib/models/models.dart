@@ -1,4 +1,5 @@
 export 'app.dart';
+export 'auto_select.dart';
 export 'capabilities.dart';
 export 'changelog.dart';
 export 'clash_config.dart';

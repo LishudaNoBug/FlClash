@@ -1360,6 +1360,25 @@ class _PurityRow extends ConsumerWidget {
     final statusTag = buildPrimaryPurityStatusTag(context, purity);
     final summaryText = _providerSummary(purity);
 
+    final tagsRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        PurityTag(
+          label: localizations.purityScore(score),
+          background: scoreBg,
+          foreground: scoreFg,
+        ),
+        if (ipType != null)
+          PurityTag(
+            label: ipType.label(context),
+            background: typeBg,
+            foreground: typeFg,
+          ),
+        statusTag,
+      ],
+    );
+
     return SizedBox(
       height: height,
       child: withSpeed(
@@ -1372,34 +1391,45 @@ class _PurityRow extends ConsumerWidget {
             profileId: profileId,
             isPreview: isPreview,
           ),
-          child: Row(
-            spacing: 4,
-            children: [
-              PurityTag(
-                label: localizations.purityScore(score),
-                background: scoreBg,
-                foreground: scoreFg,
-              ),
-              if (ipType != null)
-                PurityTag(
-                  label: ipType.label(context),
-                  background: typeBg,
-                  foreground: typeFg,
-                ),
-              statusTag,
-              if (summaryText != null)
-                Expanded(
-                  child: Text(
-                    summaryText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: colorScheme.onSurfaceVariant),
+          child: hasSpeedBadge || summaryText == null
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: tagsRow,
+                  ),
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) => Row(
+                    spacing: 4,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (constraints.maxWidth - 4).clamp(
+                            0.0,
+                            double.infinity,
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: tagsRow,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          summaryText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.caption2
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
         ),
       ),
     );

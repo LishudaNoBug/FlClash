@@ -145,6 +145,7 @@ const proxyGroupViewPrefsKey = 'proxy_group_view_prefs';
 const aiDualTrackProfilePrefsKey = 'ai_dual_track_profile_prefs';
 const aiAutoProbePrefsKey = 'ai_auto_probe_prefs';
 const speedTestConfigKey = 'speed_test_config';
+const autoSelectPrefsKey = 'proxy_auto_select_prefs';
 const repository = 'chen08209/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

@@ -7,6 +7,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/proxies/auto_select_sheet.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -617,12 +618,25 @@ List<PopupMenuItem> buildGroupSpeedTestMenuItems(
     }
   }
 
+  final autoSelectItems = buildGroupAutoSelectMenuItems(
+    context,
+    ref,
+    group: group,
+    profileId: profileId,
+    allGroups: allGroups,
+    previewId: previewId,
+  );
+  final hasAutoSelect = autoSelectItems.isNotEmpty;
+  final showTopBatch = testableCount > speedTestQuickBatchLimit;
+
   return [
-    if (testableCount > speedTestQuickBatchLimit)
+    ...autoSelectItems,
+    if (showTopBatch)
       PopupMenuItem(
         glyph: AppGlyphs.speed,
         label: l.speedTestTopNodes(speedTestQuickBatchLimit),
         subtitle: l.speedTestTrafficHint(speedTestQuickBatchLimit * mbPerNode),
+        section: hasAutoSelect ? const PopupMenuSection() : null,
         onPressed: () => onStart(speedTestQuickBatchLimit),
       ),
     if (testableCount > 0)
@@ -630,6 +644,9 @@ List<PopupMenuItem> buildGroupSpeedTestMenuItems(
         glyph: AppGlyphs.speed,
         label: l.speedTestAllNodes(testableCount),
         subtitle: l.speedTestTrafficHint(testableCount * mbPerNode),
+        section: hasAutoSelect && !showTopBatch
+            ? const PopupMenuSection()
+            : null,
         onPressed: () => onStart(null),
       ),
     PopupMenuItem(
@@ -703,13 +720,35 @@ class GroupSpeedTestMenuButton extends ConsumerWidget {
     );
     final isPreview = ref.watch(scopedIsPreviewProvider(activeOnly));
     final previewId = isPreview ? profileId : null;
+    final autoSelectProfileId = isPreview ? null : profileId;
+    final autoSelectConfig = autoSelectProfileId != null
+        ? ref.watch(
+            groupAutoSelectConfigProvider((
+              profileId: autoSelectProfileId,
+              groupName: group.name,
+            )),
+          )
+        : const AutoSelectGroupConfig();
+    final autoSelectRuntime = autoSelectProfileId != null
+        ? ref.watch(
+            groupAutoSelectRuntimeProvider((
+              profileId: autoSelectProfileId,
+              groupName: group.name,
+            )),
+          )
+        : const AutoSelectGroupRuntime();
     final hasResults = ref.watch(
       proxySpeedTestProvider.select(
         (state) => state.hasAnyResultsForProfile(profileId),
       ),
     );
+    final isActive =
+        progress.isRunning ||
+        autoSelectRuntime.isRunning ||
+        autoSelectRuntime.isWaiting ||
+        autoSelectConfig.enabled;
     final style = ButtonStyle.from(
-      foregroundColor: progress.isRunning
+      foregroundColor: isActive
           ? colorScheme.primary
           : colorScheme.onSurfaceVariant,
       minimumSize: const Size.square(32),
@@ -725,19 +764,49 @@ class GroupSpeedTestMenuButton extends ConsumerWidget {
           ref.read(proxySpeedTestProvider.notifier).stop();
         },
         iconSize: 18,
-        icon: const ActivityIndicator(size: 18),
+        icon: const RepaintBoundary(child: ActivityIndicator(size: 18)),
+      );
+    }
+
+    if (autoSelectRuntime.isRunning) {
+      final stage = autoSelectRuntime.phase == AutoSelectPhase.delayScreening
+          ? l.autoSelectScreeningProgress(
+              autoSelectRuntime.completed,
+              autoSelectRuntime.total,
+            )
+          : l.autoSelectSpeedProgress(
+              autoSelectRuntime.completed,
+              autoSelectRuntime.total,
+            );
+      return IconButton(
+        key: ValueKey('group_auto_select_stop_${group.name}'),
+        tooltip: l.autoSelectRunningTooltip(stage),
+        style: style,
+        onPressed: () {
+          ref
+              .read(proxyAutoSelectProvider.notifier)
+              .stop(profileId: autoSelectProfileId, groupName: group.name);
+        },
+        iconSize: 18,
+        icon: const RepaintBoundary(child: ActivityIndicator(size: 18)),
       );
     }
 
     final allGroups = ref.watch(scopedCurrentGroupsProvider(activeOnly)).value;
+    final tooltip = autoSelectConfig.enabled
+        ? '${l.speedTest}（${l.autoSelectChipEnabled(l.autoSelectIntervalShort(autoSelectConfig.intervalMinutes))}）'
+        : l.speedTest;
     return PopupAnchor(
       targetBuilder: (open) => IconButton(
         key: ValueKey('group_speed_test_${group.name}'),
-        tooltip: l.speedTest,
+        tooltip: tooltip,
         style: style,
         onPressed: open,
         iconSize: 18,
-        icon: const GlyphIcon(AppGlyphs.speed),
+        icon: GlyphIcon(
+          AppGlyphs.speed,
+          fill: autoSelectConfig.enabled || autoSelectRuntime.isWaiting ? 1 : 0,
+        ),
       ),
       popupBuilder: (_) => PopupMenu(
         items: buildGroupSpeedTestMenuItems(

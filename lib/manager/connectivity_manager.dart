@@ -6,6 +6,7 @@ import 'package:fl_clash/plugins/wifi_ssid.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/on_demand.dart';
+import 'package:fl_clash/providers/proxy_auto_select.dart';
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,6 +69,7 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
 
   void _handleResults(NetworkState state) {
     _onWifi = state.wifi;
+    ref.read(networkWifiProvider.notifier).update(isWifi: state.wifi);
     unawaited(_updateSsid());
     widget.onConnectivityChanged?.call(state);
   }

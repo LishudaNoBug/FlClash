@@ -313,6 +313,25 @@ class ProxySpeedTestNotifier extends Notifier<ProxySpeedTestState> {
     );
   }
 
+  /// Records a speed test result produced by background auto-select so proxy
+  /// cards display the fresh throughput without mutating manual batch state.
+  void recordExternalResult({
+    required int? profileId,
+    required SpeedTestResult result,
+    bool bumpSort = false,
+  }) {
+    if (result.isCancelled) {
+      return;
+    }
+    final key = speedTestKey(profileId, result.proxyName);
+    final nextResults = Map<String, SpeedTestResult>.of(state.results)
+      ..[key] = result;
+    state = state.copyWith(
+      results: Map<String, SpeedTestResult>.unmodifiable(nextResults),
+      sortVersion: bumpSort ? state.sortVersion + 1 : state.sortVersion,
+    );
+  }
+
   void _ensurePump() {
     if (_pumping) {
       return;

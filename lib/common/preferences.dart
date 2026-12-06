@@ -349,6 +349,46 @@ class Preferences {
     }
   }
 
+  Future<Map<String, Object?>?> getAutoSelectPrefs() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(autoSelectPrefsKey);
+      if (raw == null || raw.isEmpty) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      return decoded.cast<String, Object?>();
+    } catch (e) {
+      commonPrint.log(
+        'getAutoSelectPrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveAutoSelectPrefs(Map<String, Object?> data) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (data.isEmpty) {
+        await sharedPreferencesIns?.remove(autoSelectPrefsKey);
+      } else {
+        await sharedPreferencesIns?.setString(
+          autoSelectPrefsKey,
+          json.encode(data),
+        );
+      }
+    } catch (e) {
+      commonPrint.log(
+        'saveAutoSelectPrefs error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();

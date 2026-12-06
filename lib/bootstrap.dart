@@ -186,6 +186,19 @@ class Bootstrap {
       );
     }
     try {
+      final savedAutoSelect = await preferences.getAutoSelectPrefs();
+      if (savedAutoSelect != null && savedAutoSelect.isNotEmpty) {
+        container
+            .read(proxyAutoSelectProvider.notifier)
+            .seed(AutoSelectState.fromPersistedJson(savedAutoSelect));
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Failed to restore saved auto-select prefs: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    try {
       final purities = await database.proxyPuritiesDao.allFresh(
         container.read(ipQualityMaxAgeProvider),
       );
