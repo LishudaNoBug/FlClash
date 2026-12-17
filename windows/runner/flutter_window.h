@@ -32,6 +32,10 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
+  // Child FLUTTERVIEW handle, kept so its WM_GETOBJECT subclass can be detached
+  // before the controller tears the view down.
+  HWND flutter_view_ = nullptr;
+
   // Bottom-right non-focus-stealing confirmation popup for AI dual-track.
   std::unique_ptr<AiSwitchPopupController> ai_switch_popup_;
 
